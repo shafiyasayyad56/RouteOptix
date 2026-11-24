@@ -1,0 +1,1013 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Driver Workspace | RouteOptiX</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='driver.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='manager-dark.css') }}">
+  <style>
+    :root {
+      --bg-canvas: #080c14;
+      --bg-surface: #101726;
+      --bg-elevated: #151f33;
+      --bg-hover: #1b2840;
+      --border-subtle: #1e293b;
+      --border-strong: #2d3d57;
+      --text-primary: #ffffff;
+      --text-secondary: #ffffff;
+      --text-muted: #e2e8f0;
+      --accent-blue: #38bdf8;
+      --accent-indigo: #818cf8;
+      --accent-emerald: #34d399;
+      --accent-amber: #fbbf24;
+      --accent-rose: #fb7185;
+    }
+
+    /* Dark / Black containers get crisp WHITE text */
+    .theme-dark .table-panel,
+    .theme-dark #driverStops,
+    .theme-dark #driverAllDeliveries,
+    .theme-dark #driverPriorityList,
+    .theme-dark #driverNavSequenceList,
+    .theme-dark #driverUnloadPlanList {
+      background-color: #080c14 !important;
+      background: #080c14 !important;
+      color: #ffffff !important;
+      border: 1px solid #2d3d57 !important;
+    }
+
+    .theme-dark .driver-stops {
+      display: grid;
+      gap: 14px;
+    }
+
+    .theme-dark #driverStops > *,
+    .theme-dark #driverAllDeliveries > *,
+    .theme-dark #driverPriorityList > *,
+    .theme-dark #driverNavSequenceList > *,
+    .theme-dark #driverUnloadPlanList > * {
+      background-color: #101726 !important;
+      background: #101726 !important;
+      border: 1px solid #334155 !important;
+      border-radius: 12px !important;
+      padding: 16px !important;
+      color: #ffffff !important;
+      opacity: 1 !important;
+      visibility: visible !important;
+    }
+
+    .theme-dark #driverStops,
+    .theme-dark #driverStops *,
+    .theme-dark #driverAllDeliveries,
+    .theme-dark #driverAllDeliveries *,
+    .theme-dark #driverPriorityList,
+    .theme-dark #driverPriorityList *,
+    .theme-dark #driverNavSequenceList,
+    .theme-dark #driverNavSequenceList *,
+    .theme-dark #driverUnloadPlanList,
+    .theme-dark #driverUnloadPlanList * {
+      color: #ffffff !important;
+      opacity: 1 !important;
+      visibility: visible !important;
+    }
+
+    /* Light pink, light blue, white, or bright status/priority boxes get BLACK text */
+    .theme-dark #driverStops .badge,
+    .theme-dark #driverStops .pill,
+    .theme-dark #driverStops .tag,
+    .theme-dark #driverStops .status-pill,
+    .theme-dark #driverStops .priority-badge,
+    .theme-dark #driverStops [class*="badge"],
+    .theme-dark #driverStops [class*="pill"],
+    .theme-dark #driverStops [class*="tag"],
+    .theme-dark #driverStops [class*="pink"],
+    .theme-dark #driverStops [class*="rose"],
+    .theme-dark #driverStops [class*="blue"],
+    .theme-dark #driverStops [class*="sky"],
+    .theme-dark #driverStops [class*="cyan"],
+    .theme-dark #driverStops [class*="light"],
+    .theme-dark #driverAllDeliveries .badge,
+    .theme-dark #driverAllDeliveries .pill,
+    .theme-dark #driverAllDeliveries .tag,
+    .theme-dark #driverAllDeliveries .status-pill,
+    .theme-dark #driverAllDeliveries .priority-badge,
+    .theme-dark #driverAllDeliveries [class*="badge"],
+    .theme-dark #driverAllDeliveries [class*="pill"],
+    .theme-dark #driverAllDeliveries [class*="tag"],
+    .theme-dark #driverAllDeliveries [class*="pink"],
+    .theme-dark #driverAllDeliveries [class*="rose"],
+    .theme-dark #driverAllDeliveries [class*="blue"],
+    .theme-dark #driverAllDeliveries [class*="sky"],
+    .theme-dark #driverAllDeliveries [class*="cyan"],
+    .theme-dark #driverAllDeliveries [class*="light"],
+    .theme-dark [style*="background:#fff"],
+    .theme-dark [style*="background: #fff"],
+    .theme-dark [style*="background:#ffffff"],
+    .theme-dark [style*="background: #ffffff"],
+    .theme-dark [style*="background: white"],
+    .theme-dark [style*="background-color:#fff"],
+    .theme-dark [style*="background-color: #fff"],
+    .theme-dark [style*="background-color:#ffffff"],
+    .theme-dark [style*="background-color: #ffffff"],
+    .theme-dark [style*="background-color: white"],
+    .theme-dark [style*="pink"],
+    .theme-dark [style*="rose"],
+    .theme-dark [style*="lightblue"],
+    .theme-dark [style*="light-blue"],
+    .theme-dark [style*="sky"] {
+      color: #080c14 !important;
+    }
+
+    .theme-dark #driverStops [class*="badge"] *,
+    .theme-dark #driverStops [class*="pill"] *,
+    .theme-dark #driverStops [class*="tag"] *,
+    .theme-dark #driverStops [class*="pink"] *,
+    .theme-dark #driverStops [class*="rose"] *,
+    .theme-dark #driverStops [class*="blue"] *,
+    .theme-dark #driverStops [class*="sky"] *,
+    .theme-dark #driverStops [class*="cyan"] *,
+    .theme-dark #driverStops [class*="light"] *,
+    .theme-dark #driverAllDeliveries [class*="badge"] *,
+    .theme-dark #driverAllDeliveries [class*="pill"] *,
+    .theme-dark #driverAllDeliveries [class*="tag"] *,
+    .theme-dark #driverAllDeliveries [class*="pink"] *,
+    .theme-dark #driverAllDeliveries [class*="rose"] *,
+    .theme-dark #driverAllDeliveries [class*="blue"] *,
+    .theme-dark #driverAllDeliveries [class*="sky"] *,
+    .theme-dark #driverAllDeliveries [class*="cyan"] *,
+    .theme-dark #driverAllDeliveries [class*="light"] * {
+      color: #080c14 !important;
+    }
+
+    /* Dark inputs keep WHITE text; primary buttons keep WHITE text */
+    .theme-dark #driverStops select,
+    .theme-dark #driverStops input,
+    .theme-dark #driverStops textarea,
+    .theme-dark #driverAllDeliveries select,
+    .theme-dark #driverAllDeliveries input,
+    .theme-dark #driverAllDeliveries textarea {
+      background-color: #080c14 !important;
+      color: #ffffff !important;
+      border: 1px solid #475569 !important;
+      border-radius: 8px !important;
+      padding: 8px 10px !important;
+    }
+
+    .theme-dark #driverStops button,
+    .theme-dark #driverAllDeliveries button {
+      background: #0284c7 !important;
+      color: #ffffff !important;
+      border: 1px solid #38bdf8 !important;
+      border-radius: 8px !important;
+      padding: 8px 14px !important;
+      font-weight: 700 !important;
+    }
+
+    .theme-dark .status-pill.status-green {
+      background: #34d399 !important;
+      color: #080c14 !important;
+      font-weight: 700 !important;
+    }
+
+    .theme-dark .empty-state {
+      text-align: center;
+      padding: 28px 18px;
+      background-color: #080c14 !important;
+      color: #ffffff !important;
+    }
+
+    .theme-dark .empty-state i {
+      color: #38bdf8 !important;
+      font-size: 1.5rem;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .theme-dark .map-footnote {
+      color: #ffffff;
+    }
+
+    /* Driver-scoped summary, progress bar, stop navigation, & unload planner */
+    .route-progress-card {
+      background: #101726;
+      border: 1px solid #2d3d57;
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin-bottom: 18px;
+    }
+
+    .route-progress-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+      font-size: 0.9rem;
+    }
+
+    .route-progress-track {
+      width: 100%;
+      height: 9px;
+      background: #080c14;
+      border: 1px solid #2d3d57;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .route-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #34d399);
+      transition: width 0.3s ease;
+    }
+
+    .filter-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .filter-chip {
+      background: #080c14;
+      color: #ffffff;
+      border: 1px solid #475569;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .filter-chip.active {
+      background: #0284c7;
+      border-color: #38bdf8;
+      color: #ffffff;
+    }
+
+    .driver-split-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .driver-stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid #1e293b;
+      font-size: 0.88rem;
+    }
+
+    .driver-stat-row:last-child {
+      border-bottom: none;
+    }
+
+    .next-stop-banner {
+      background: #101726;
+      border: 1px solid #38bdf8;
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .nav-btn-gmaps {
+      background: #0284c7;
+      color: #ffffff !important;
+      border: 1px solid #38bdf8;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+    }
+
+    .nav-btn-copy {
+      background: #080c14;
+      color: #ffffff !important;
+      border: 1px solid #475569;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .stop-row-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .stop-num-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 34px;
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 999px;
+      background: #38bdf8;
+      color: #080c14 !important;
+      font-weight: 800;
+      font-size: 0.84rem;
+      margin-right: 10px;
+    }
+
+    .stop-info-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      font-size: 0.8rem;
+    }
+
+    .stop-info-pill {
+      background: #080c14;
+      border: 1px solid #2d3d57;
+      border-radius: 8px;
+      padding: 5px 10px;
+    }
+  </style>
+</head>
+<body class="app-body driver-body theme-dark" data-role="driver">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="{{ url_for('driver_dashboard') }}">
+      <span class="brand-mark"><i class="fa-solid fa-route"></i></span>
+      <span>RouteOptiX<small>DRIVER WORKSPACE</small></span>
+    </a>
+
+    <div class="sidebar-label">MY WORK</div>
+    <button class="side-link active" data-section="driver-overview">
+      <i class="fa-solid fa-gauge-high"></i> My route
+    </button>
+    <button class="side-link" data-section="driver-deliveries">
+      <i class="fa-solid fa-box"></i> My deliveries
+    </button>
+
+    <div class="sidebar-label">ROUTE TOOLS</div>
+    <button class="side-link" data-section="driver-navigation">
+      <i class="fa-solid fa-diamond-turn-right"></i> Stop navigation
+    </button>
+    <button class="side-link" data-section="driver-unload">
+      <i class="fa-solid fa-weight-hanging"></i> Unload &amp; load plan
+    </button>
+    <button class="side-link" data-section="driver-summary">
+      <i class="fa-solid fa-leaf"></i> Load &amp; CO₂ summary
+    </button>
+
+    <div class="sidebar-bottom">
+      <div class="sidebar-help">
+        <span class="help-icon"><i class="fa-solid fa-headset"></i></span>
+        <div>
+          <strong>Stay on track</strong>
+          <small>Update each stop as you go</small>
+        </div>
+      </div>
+      <a class="side-link logout-link" href="{{ url_for('logout') }}">
+        <i class="fa-solid fa-arrow-right-from-bracket"></i> Log out
+      </a>
+    </div>
+  </aside>
+
+  <main class="app-main">
+    <header class="app-topbar">
+      <button class="mobile-menu" id="mobileMenu" aria-label="Toggle navigation">
+        <i class="fa-solid fa-bars"></i>
+      </button>
+      <div class="breadcrumbs">
+        Driver workspace <i class="fa-solid fa-chevron-right"></i> <strong id="breadcrumbCurrent">My route</strong>
+      </div>
+      <div class="topbar-right">
+        <span class="avatar driver-avatar">{{ user_name[:1]|upper }}</span>
+        <div class="profile-name">
+          <strong>{{ user_name }}</strong>
+          <small>Delivery driver</small>
+        </div>
+      </div>
+    </header>
+
+    <div class="page-content">
+      <div class="page-heading">
+        <div>
+          <span class="eyebrow">TODAY'S WORK</span>
+          <h1 id="driverPageTitle">Your delivery route</h1>
+          <p>Review your assigned stops and keep delivery statuses up to date.</p>
+        </div>
+        <button class="btn btn-outline" id="refreshDriver">
+          <i class="fa-solid fa-rotate"></i> Refresh
+        </button>
+      </div>
+
+      <div id="driverNotice" class="app-notice" hidden></div>
+
+      <!-- SECTION 1: MY ROUTE -->
+      <section class="app-section active" id="section-driver-overview">
+        <div class="metric-grid driver-metrics">
+          <article class="metric-card">
+            <div class="metric-top">
+              <span>Assigned stops</span>
+              <span class="metric-icon blue"><i class="fa-solid fa-box"></i></span>
+            </div>
+            <strong id="driverAssigned">—</strong>
+            <small>Ready to complete</small>
+          </article>
+
+          <article class="metric-card">
+            <div class="metric-top">
+              <span>In progress</span>
+              <span class="metric-icon amber"><i class="fa-solid fa-truck-fast"></i></span>
+            </div>
+            <strong id="driverInTransit">—</strong>
+            <small>Currently in transit</small>
+          </article>
+
+          <article class="metric-card">
+            <div class="metric-top">
+              <span>Completed</span>
+              <span class="metric-icon green"><i class="fa-solid fa-circle-check"></i></span>
+            </div>
+            <strong id="driverDelivered">—</strong>
+            <small>Successfully delivered</small>
+          </article>
+
+          <article class="metric-card">
+            <div class="metric-top">
+              <span>My vehicle</span>
+              <span class="metric-icon violet"><i class="fa-solid fa-truck"></i></span>
+            </div>
+            <strong class="vehicle-metric" id="driverVehicle">—</strong>
+            <small>Assigned vehicle</small>
+          </article>
+        </div>
+
+        <div class="route-progress-card" aria-live="polite">
+          <div class="route-progress-top">
+            <span><strong>Route completion</strong> — <span id="driverCompletionText">0 of 0 stops delivered</span></span>
+            <strong id="driverCompletionPct" style="color:#34d399;">0%</strong>
+          </div>
+          <div class="route-progress-track">
+            <div class="route-progress-fill" id="driverCompletionBar"></div>
+          </div>
+        </div>
+
+        <article class="panel map-panel">
+          <div class="panel-heading">
+            <div>
+              <h2>My delivery map</h2>
+              <p>Your assigned stops in planned sequence.</p>
+            </div>
+            <span class="status-pill status-green"><span></span> Assigned route</span>
+          </div>
+          <div id="driverMap" class="map-canvas map-tall"></div>
+          <div class="map-footnote">
+            <span><i class="legend-dot blue"></i> Assigned stops</span>
+            <span class="muted-small">Pins show order locations, not live GPS positions.</span>
+          </div>
+        </article>
+
+        <article class="panel table-panel">
+          <div class="panel-heading">
+            <div>
+              <h2>Next stops</h2>
+              <p>Update a stop after reaching its destination.</p>
+            </div>
+          </div>
+          <div id="driverStops" class="driver-stops">
+            <div class="empty-state">
+              <i class="fa-solid fa-box-open"></i>
+              <strong>No deliveries assigned yet</strong>
+              <span>Your manager's next route assignment will appear here.</span>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- SECTION 2: ALL MY DELIVERIES -->
+      <section class="app-section" id="section-driver-deliveries">
+        <article class="panel">
+          <div class="panel-heading">
+            <div>
+              <h2>All my deliveries</h2>
+              <p>Only deliveries assigned to your account are shown.</p>
+            </div>
+            <div class="filter-toolbar" id="driverDeliveryFilters">
+              <input id="driverDeliverySearch" class="search-input" placeholder="Search order, customer, address">
+              <button type="button" class="filter-chip active" data-filter="all">All</button>
+              <button type="button" class="filter-chip" data-filter="urgent">Urgent</button>
+              <button type="button" class="filter-chip" data-filter="high">High</button>
+              <button type="button" class="filter-chip" data-filter="in transit">In Transit</button>
+              <button type="button" class="filter-chip" data-filter="delivered">Delivered</button>
+              <button type="button" class="btn btn-primary btn-sm" id="exportMyDeliveriesCsv">
+                <i class="fa-solid fa-file-csv"></i> Export my CSV
+              </button>
+            </div>
+          </div>
+          <div id="driverAllDeliveries" class="driver-stops"></div>
+        </article>
+      </section>
+
+      <!-- SECTION 3: STOP NAVIGATION -->
+      <section class="app-section" id="section-driver-navigation">
+        <div class="next-stop-banner" id="nextStopNavBanner">
+          <div>
+            <span class="eyebrow" style="color:#38bdf8;">NEXT DESTINATION</span>
+            <h2 id="nextNavTitle" style="margin:4px 0;">No active stops in queue</h2>
+            <p id="nextNavAddress" style="margin:0; font-size:0.86rem; color:#e2e8f0;">
+              When deliveries are assigned, launch turn-by-turn Google Maps directions directly from here.
+            </p>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;" id="nextNavActions" hidden>
+            <a id="nextNavGmapsLink" class="nav-btn-gmaps" href="https://www.google.com/maps" target="_blank" rel="noopener">
+              <i class="fa-solid fa-diamond-turn-right"></i> Navigate in Google Maps
+            </a>
+            <button type="button" class="nav-btn-copy" id="nextNavCopyCoords">
+              <i class="fa-regular fa-copy"></i> Copy GPS
+            </button>
+          </div>
+        </div>
+
+        <article class="panel table-panel">
+          <div class="panel-heading">
+            <div>
+              <h2>Stop navigation</h2>
+              <p>Planned stop sequence with distance between stops and 1-tap navigation.</p>
+            </div>
+            <span id="navTotalDistanceBadge" class="status-pill status-green">Total route: 0.0 km</span>
+          </div>
+          <div id="driverNavSequenceList" class="driver-stops">
+            <div class="empty-state">
+              <i class="fa-solid fa-diamond-turn-right"></i>
+              <strong>No stops available yet</strong>
+              <span>Your manager's route assignment will populate your stop sequence here.</span>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- SECTION 4: SMART UNLOAD & REMAINING CARGO PLAN -->
+      <section class="app-section" id="section-driver-unload">
+        <article class="panel table-panel">
+          <div class="panel-heading">
+            <div>
+              <h2>Unload &amp; load plan</h2>
+              <p>Tracks drop-off weight and remaining cargo in your vehicle after each stop in sequence.</p>
+            </div>
+            <div class="filter-toolbar" id="unloadScopeFilters">
+              <button type="button" class="filter-chip active" data-unload-scope="all">All stops</button>
+              <button type="button" class="filter-chip" data-unload-scope="remaining">Remaining to unload</button>
+              <span id="unloadTotalWeightBadge" class="status-pill status-green">Cargo: 0.0 kg</span>
+            </div>
+          </div>
+          <div id="driverUnloadPlanList" class="driver-stops">
+            <div class="empty-state">
+              <i class="fa-solid fa-weight-hanging"></i>
+              <strong>No cargo plan available yet</strong>
+              <span>Assigned delivery weights will appear here in stop order.</span>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- SECTION 5: DRIVER-SCOPED LOAD, CO2 & PRIORITY SUMMARY -->
+      <section class="app-section" id="section-driver-summary">
+        <div class="driver-split-grid">
+          <article class="panel">
+            <div class="panel-heading">
+              <div>
+                <h2>My cargo &amp; estimated CO₂</h2>
+                <p>Calculated strictly from your assigned stops and coordinates</p>
+              </div>
+              <span class="status-pill status-green">My Route</span>
+            </div>
+            <div class="driver-stat-row"><span>Total assigned stops</span><strong id="myTotalStopsCount">0</strong></div>
+            <div class="driver-stat-row"><span>Total cargo weight</span><strong id="myTotalWeightKg">0.0 kg</strong></div>
+            <div class="driver-stat-row"><span>Estimated route distance</span><strong id="myEstDistanceKm">0.0 km</strong></div>
+            <div class="driver-stat-row"><span>Estimated CO₂ footprint</span><strong id="myEstCo2Kg" style="color:#34d399;">0.00 kg CO₂</strong></div>
+            <div class="driver-stat-row"><span>Annual tree offset</span><strong id="myEstTrees">0 trees/yr</strong></div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-heading">
+              <div>
+                <h2>Priority &amp; active stops</h2>
+                <p>Urgent, High, or In Transit orders assigned to you</p>
+              </div>
+            </div>
+            <div id="driverPriorityList" class="driver-stops">
+              <div class="empty-state">
+                <i class="fa-solid fa-box-open"></i>
+                <strong>No active priority stops</strong>
+                <span>Your urgent or in-transit assigned stops will appear here.</span>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+  <script>
+    (function () {
+      let latestDeliveries = [];
+      let nextActiveCoords = '';
+      let unloadScope = 'all';
+
+      function haversineKm(lat1, lon1, lat2, lon2) {
+        const toRad = (v) => (v * Math.PI) / 180;
+        const R = 6371;
+        const dLat = toRad(lat2 - lat1);
+        const dLon = toRad(lon2 - lon1);
+        const a =
+          Math.sin(dLat / 2) ** 2 +
+          Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+        return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      }
+
+      function computeTotalRouteKm(items) {
+        let totalKm = 0;
+        for (let i = 1; i < items.length; i++) {
+          const aLat = parseFloat(items[i - 1].latitude);
+          const aLon = parseFloat(items[i - 1].longitude);
+          const bLat = parseFloat(items[i].latitude);
+          const bLon = parseFloat(items[i].longitude);
+          if ([aLat, aLon, bLat, bLon].every(Number.isFinite)) {
+            totalKm += haversineKm(aLat, aLon, bLat, bLon);
+          }
+        }
+        return totalKm;
+      }
+
+      function updateCompletionBar() {
+        const assigned = parseInt(document.getElementById('driverAssigned')?.textContent, 10) || 0;
+        const inTransit = parseInt(document.getElementById('driverInTransit')?.textContent, 10) || 0;
+        const delivered = parseInt(document.getElementById('driverDelivered')?.textContent, 10) || 0;
+        const total = assigned + inTransit + delivered;
+        const pct = total > 0 ? Math.round((delivered / total) * 100) : 0;
+
+        const bar = document.getElementById('driverCompletionBar');
+        const pctEl = document.getElementById('driverCompletionPct');
+        const textEl = document.getElementById('driverCompletionText');
+        if (bar) bar.style.width = pct + '%';
+        if (pctEl) pctEl.textContent = pct + '%';
+        if (textEl) textEl.textContent = `${delivered} of ${total} stops delivered`;
+      }
+
+      let activeFilter = 'all';
+      function applyDeliveryFilter() {
+        const query = (document.getElementById('driverDeliverySearch')?.value || '').toLowerCase().trim();
+        const container = document.getElementById('driverAllDeliveries');
+        if (!container) return;
+
+        Array.from(container.children).forEach(card => {
+          if (card.classList.contains('empty-state')) return;
+          const text = card.innerText.toLowerCase();
+          const matchesQuery = !query || text.includes(query);
+          const matchesChip = activeFilter === 'all' || text.includes(activeFilter);
+          card.style.display = matchesQuery && matchesChip ? '' : 'none';
+        });
+      }
+
+      document.querySelectorAll('#driverDeliveryFilters .filter-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#driverDeliveryFilters .filter-chip').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          activeFilter = btn.dataset.filter || 'all';
+          applyDeliveryFilter();
+        });
+      });
+
+      document.getElementById('driverDeliverySearch')?.addEventListener('input', applyDeliveryFilter);
+
+      function renderStopNavigation(items) {
+        const listEl = document.getElementById('driverNavSequenceList');
+        const totalBadge = document.getElementById('navTotalDistanceBadge');
+        const nextTitle = document.getElementById('nextNavTitle');
+        const nextAddr = document.getElementById('nextNavAddress');
+        const nextActions = document.getElementById('nextNavActions');
+        const nextGmaps = document.getElementById('nextNavGmapsLink');
+
+        const activeStops = items.filter(d => (d.status || '').toLowerCase() !== 'delivered');
+        if (activeStops.length > 0 && nextTitle && nextAddr && nextActions && nextGmaps) {
+          const next = activeStops[0];
+          const lat = parseFloat(next.latitude);
+          const lon = parseFloat(next.longitude);
+          nextTitle.textContent = `Stop #${next.stop_order ?? 1}: ${next.order_code} — ${next.customer_name}`;
+          nextAddr.textContent = `${next.address} • ${next.weight_kg} kg (${next.priority} priority • ${next.status})`;
+          if (Number.isFinite(lat) && Number.isFinite(lon)) {
+            nextActiveCoords = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+            nextGmaps.href = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}`;
+            nextActions.hidden = false;
+          } else {
+            nextActions.hidden = true;
+          }
+        } else if (nextTitle && nextAddr && nextActions) {
+          nextTitle.textContent = items.length ? 'All assigned stops completed' : 'No active stops in queue';
+          nextAddr.textContent = items.length
+            ? 'Every stop on your current assignment has been marked Delivered.'
+            : 'When deliveries are assigned, launch turn-by-turn Google Maps directions directly from here.';
+          nextActions.hidden = true;
+          nextActiveCoords = '';
+        }
+
+        if (!listEl) return;
+        if (!items.length) {
+          if (totalBadge) totalBadge.textContent = 'Total route: 0.0 km';
+          listEl.innerHTML = `
+            <div class="empty-state">
+              <i class="fa-solid fa-diamond-turn-right"></i>
+              <strong>No stops available yet</strong>
+              <span>Your manager's route assignment will populate your stop sequence here.</span>
+            </div>
+          `;
+          return;
+        }
+
+        let cumulativeKm = 0;
+        const html = items.map((d, idx) => {
+          let hopKm = 0;
+          const lat = parseFloat(d.latitude);
+          const lon = parseFloat(d.longitude);
+          if (idx > 0) {
+            const pLat = parseFloat(items[idx - 1].latitude);
+            const pLon = parseFloat(items[idx - 1].longitude);
+            if ([lat, lon, pLat, pLon].every(Number.isFinite)) {
+              hopKm = haversineKm(pLat, pLon, lat, lon);
+              cumulativeKm += hopKm;
+            }
+          }
+          const stopNum = d.stop_order ?? (idx + 1);
+          const gmapsUrl = Number.isFinite(lat) && Number.isFinite(lon)
+            ? `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}`
+            : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(d.address)}`;
+
+          return `
+            <div>
+              <div class="stop-row-header">
+                <div style="display:flex; align-items:center;">
+                  <span class="stop-num-badge">#${stopNum}</span>
+                  <div>
+                    <strong>${d.order_code} — ${d.customer_name}</strong>
+                    <div style="font-size:0.84rem; opacity:0.9;">${d.address}</div>
+                  </div>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <span class="status-pill status-green">${d.status}</span>
+                  <a class="nav-btn-gmaps" href="${gmapsUrl}" target="_blank" rel="noopener">
+                    <i class="fa-solid fa-diamond-turn-right"></i> Navigate
+                  </a>
+                </div>
+              </div>
+              <div class="stop-info-pills">
+                <span class="stop-info-pill"><strong>From previous stop:</strong> ${idx === 0 ? 'Start of route' : `${hopKm.toFixed(1)} km`}</span>
+                <span class="stop-info-pill"><strong>Distance so far:</strong> ${cumulativeKm.toFixed(1)} km</span>
+                <span class="stop-info-pill"><strong>Parcel weight:</strong> ${d.weight_kg} kg</span>
+                <span class="stop-info-pill"><strong>Priority:</strong> ${d.priority}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        if (totalBadge) totalBadge.textContent = `Total route: ${cumulativeKm.toFixed(1)} km`;
+        listEl.innerHTML = html;
+      }
+
+      function renderUnloadPlan(items) {
+        const listEl = document.getElementById('driverUnloadPlanList');
+        const totalBadge = document.getElementById('unloadTotalWeightBadge');
+        if (!listEl) return;
+
+        const totalWeight = items.reduce((sum, d) => sum + (parseFloat(d.weight_kg) || 0), 0);
+        if (totalBadge) totalBadge.textContent = `Cargo: ${totalWeight.toFixed(1)} kg`;
+
+        if (!items.length) {
+          listEl.innerHTML = `
+            <div class="empty-state">
+              <i class="fa-solid fa-weight-hanging"></i>
+              <strong>No cargo plan available yet</strong>
+              <span>Assigned delivery weights will appear here in stop order.</span>
+            </div>
+          `;
+          return;
+        }
+
+        let remainingAfterStop = totalWeight;
+        const rows = items.map((d, idx) => {
+          const w = parseFloat(d.weight_kg) || 0;
+          const isDelivered = (d.status || '').toLowerCase() === 'delivered';
+          const loadBeforeDrop = remainingAfterStop;
+          remainingAfterStop = Math.max(0, remainingAfterStop - w);
+          const stopNum = d.stop_order ?? (idx + 1);
+
+          return {
+            d,
+            stopNum,
+            w,
+            isDelivered,
+            loadBeforeDrop,
+            remainingAfterStop
+          };
+        });
+
+        const visibleRows = unloadScope === 'remaining'
+          ? rows.filter(r => !r.isDelivered)
+          : rows;
+
+        if (!visibleRows.length) {
+          listEl.innerHTML = `
+            <div class="empty-state">
+              <i class="fa-solid fa-circle-check"></i>
+              <strong>All assigned cargo unloaded</strong>
+              <span>Every stop on your assigned route has been delivered.</span>
+            </div>
+          `;
+          return;
+        }
+
+        listEl.innerHTML = visibleRows.map(r => `
+          <div>
+            <div class="stop-row-header">
+              <div style="display:flex; align-items:center;">
+                <span class="stop-num-badge">#${r.stopNum}</span>
+                <div>
+                  <strong>${r.d.order_code} — ${r.d.customer_name}</strong>
+                  <div style="font-size:0.84rem; opacity:0.9;">${r.d.address}</div>
+                </div>
+              </div>
+              <span class="status-pill status-green">${r.isDelivered ? 'Unloaded (Delivered)' : `Drop ${r.w.toFixed(1)} kg`}</span>
+            </div>
+            <div class="stop-info-pills">
+              <span class="stop-info-pill"><strong>Drop weight:</strong> ${r.w.toFixed(1)} kg</span>
+              <span class="stop-info-pill"><strong>Load at stop:</strong> ${r.loadBeforeDrop.toFixed(1)} kg</span>
+              <span class="stop-info-pill"><strong>Remaining after drop:</strong> ${r.remainingAfterStop.toFixed(1)} kg</span>
+              <span class="stop-info-pill"><strong>Status:</strong> ${r.d.status}</span>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function updateDriverSummaryAndPriority(items) {
+        const totalWeight = items.reduce((sum, d) => sum + (parseFloat(d.weight_kg) || 0), 0);
+        const routeKm = computeTotalRouteKm(items);
+        const co2Kg = routeKm * 0.21;
+        const treesNeeded = Math.max(0, Math.ceil(co2Kg / 22));
+
+        const elStops = document.getElementById('myTotalStopsCount');
+        const elWeight = document.getElementById('myTotalWeightKg');
+        const elDist = document.getElementById('myEstDistanceKm');
+        const elCo2 = document.getElementById('myEstCo2Kg');
+        const elTrees = document.getElementById('myEstTrees');
+
+        if (elStops) elStops.textContent = String(items.length);
+        if (elWeight) elWeight.textContent = `${totalWeight.toFixed(1)} kg`;
+        if (elDist) elDist.textContent = `${routeKm.toFixed(1)} km`;
+        if (elCo2) elCo2.textContent = `${co2Kg.toFixed(2)} kg CO₂`;
+        if (elTrees) elTrees.textContent = `${treesNeeded} trees/yr`;
+
+        const priorityList = document.getElementById('driverPriorityList');
+        if (!priorityList) return;
+
+        const flagged = items.filter(d => {
+          const prio = (d.priority || '').toLowerCase();
+          const st = (d.status || '').toLowerCase();
+          return prio === 'urgent' || prio === 'high' || st === 'in transit';
+        });
+
+        if (flagged.length === 0) {
+          priorityList.innerHTML = `
+            <div class="empty-state">
+              <i class="fa-solid fa-box-open"></i>
+              <strong>No active priority stops</strong>
+              <span>Your urgent or in-transit assigned stops will appear here.</span>
+            </div>
+          `;
+          return;
+        }
+
+        priorityList.innerHTML = flagged.map((d, idx) => `
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+              <strong>${d.order_code} — ${d.customer_name}</strong>
+              <span class="status-pill status-green">${d.status}</span>
+            </div>
+            <div style="font-size:0.84rem; margin-top:6px;">${d.address}</div>
+            <div style="font-size:0.8rem; opacity:0.9; margin-top:6px;">
+              Stop #${d.stop_order ?? (idx + 1)} · Priority: <strong>${d.priority}</strong> · Weight: <strong>${d.weight_kg} kg</strong>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function exportMyCsv() {
+        if (!latestDeliveries.length) {
+          alert('No assigned deliveries to export.');
+          return;
+        }
+        const csvCell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+        const headers = ['Order Code', 'Customer', 'Address', 'Weight (kg)', 'Priority', 'Status', 'Stop Order', 'Vehicle'];
+        const rows = latestDeliveries.map((d, idx) => [
+          d.order_code,
+          d.customer_name,
+          d.address,
+          d.weight_kg,
+          d.priority,
+          d.status,
+          d.stop_order ?? (idx + 1),
+          d.vehicle_code || ''
+        ]);
+        const csv = [headers, ...rows].map(r => r.map(csvCell).join(',')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `my-driver-deliveries-${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      async function syncDriverViews() {
+        updateCompletionBar();
+        applyDeliveryFilter();
+        try {
+          const res = await fetch('/api/driver/deliveries');
+          if (!res.ok) return;
+          const items = await res.json();
+          if (Array.isArray(items)) {
+            latestDeliveries = items;
+            renderStopNavigation(items);
+            renderUnloadPlan(items);
+            updateDriverSummaryAndPriority(items);
+          }
+        } catch (e) {}
+      }
+
+      document.querySelectorAll('#unloadScopeFilters .filter-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#unloadScopeFilters .filter-chip').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          unloadScope = btn.dataset.unloadScope || 'all';
+          renderUnloadPlan(latestDeliveries);
+        });
+      });
+
+      const observer = new MutationObserver(() => {
+        updateCompletionBar();
+        applyDeliveryFilter();
+      });
+      ['driverAssigned', 'driverInTransit', 'driverDelivered', 'driverAllDeliveries'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) observer.observe(el, { childList: true, subtree: true, characterData: true });
+      });
+
+      document.getElementById('refreshDriver')?.addEventListener('click', () => {
+        setTimeout(syncDriverViews, 250);
+      });
+      document.getElementById('exportMyDeliveriesCsv')?.addEventListener('click', exportMyCsv);
+      document.getElementById('nextNavCopyCoords')?.addEventListener('click', async () => {
+        if (!nextActiveCoords) return;
+        try {
+          await navigator.clipboard.writeText(nextActiveCoords);
+          const notice = document.getElementById('driverNotice');
+          if (notice) {
+            notice.hidden = false;
+            notice.textContent = `Copied next stop coordinates: ${nextActiveCoords}`;
+          }
+        } catch (e) {}
+      });
+
+      document.querySelectorAll('.side-link[data-section]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          setTimeout(() => window.dispatchEvent(new Event('resize')), 120);
+        });
+      });
+
+      setTimeout(syncDriverViews, 350);
+    })();
+  </script>
+</body>
+</html>

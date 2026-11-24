@@ -1,0 +1,887 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RouteOptiX | Smart Logistics, Route Optimization &amp; Simulation Platform</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='manager-dark.css') }}">
+  <style>
+    :root {
+      --bg-canvas: #080c14;
+      --bg-surface: #101726;
+      --bg-elevated: #151f33;
+      --bg-hover: #1b2840;
+      --border-subtle: #1e293b;
+      --border-strong: #2d3d57;
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --accent-blue: #38bdf8;
+      --accent-blue-strong: #0284c7;
+      --accent-indigo: #818cf8;
+      --accent-emerald: #34d399;
+      --accent-amber: #fbbf24;
+      --accent-rose: #fb7185;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body.landing-body {
+      margin: 0;
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 84% 12%, rgba(56, 189, 248, 0.14), transparent 36%),
+        radial-gradient(circle at 14% 82%, rgba(129, 140, 248, 0.12), transparent 40%),
+        var(--bg-canvas);
+      color: var(--text-primary);
+      min-height: 100vh;
+      line-height: 1.55;
+    }
+
+    .landing-container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Navigation Bar */
+    .landing-nav {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(16, 23, 38, 0.9);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .landing-nav-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .landing-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--text-primary);
+    }
+
+    .landing-brand-mark {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #0284c7, #6366f1);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      font-size: 1.05rem;
+      box-shadow: 0 6px 18px rgba(2, 132, 199, 0.35);
+    }
+
+    .landing-brand-text strong {
+      display: block;
+      font-size: 1.06rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .landing-brand-text small {
+      display: block;
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .landing-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .landing-links a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: color 0.15s ease;
+    }
+
+    .landing-links a:hover {
+      color: var(--accent-blue);
+    }
+
+    .landing-auth-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-dark-ghost {
+      padding: 9px 16px;
+      border-radius: 10px;
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-dark-ghost:hover {
+      background: var(--bg-hover);
+      border-color: var(--accent-blue);
+    }
+
+    .btn-dark-primary {
+      padding: 9px 18px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #ffffff;
+      border: none;
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+      transition: filter 0.15s ease, transform 0.15s ease;
+    }
+
+    .btn-dark-primary:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    /* Hero Section */
+    .hero-section {
+      padding: 58px 0 36px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: 28px;
+      align-items: start;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      color: var(--accent-blue);
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .hero-title {
+      margin: 16px 0 14px;
+      font-size: clamp(2.15rem, 4vw, 3.15rem);
+      font-weight: 800;
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+    }
+
+    .hero-title span {
+      color: var(--accent-blue);
+    }
+
+    .hero-subtitle {
+      margin: 0 0 24px;
+      color: var(--text-secondary);
+      font-size: 1rem;
+      max-width: 590px;
+    }
+
+    .hero-cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .btn-lg-dark {
+      padding: 12px 22px;
+      font-size: 0.94rem;
+      border-radius: 11px;
+    }
+
+    .hero-highlights {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(200px, 1fr));
+      gap: 12px;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    .hero-highlights div {
+      background: rgba(16, 23, 38, 0.85);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .hero-highlights i {
+      color: var(--accent-emerald);
+    }
+
+    /* Interactive Workspace Showcase Card */
+    .command-preview {
+      background: linear-gradient(180deg, var(--bg-surface) 0%, #0d1320 100%);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    .preview-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 14px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .preview-top strong {
+      font-size: 0.96rem;
+      color: var(--text-primary);
+    }
+
+    .preview-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: rgba(52, 211, 153, 0.15);
+      color: var(--accent-emerald);
+    }
+
+    .preview-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      background: var(--bg-canvas);
+      padding: 5px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      margin-bottom: 16px;
+    }
+
+    .preview-tab {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 7px 6px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .preview-tab.active {
+      background: var(--bg-elevated);
+      color: var(--accent-blue);
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.3);
+    }
+
+    .preview-pane {
+      display: none;
+    }
+
+    .preview-pane.active {
+      display: block;
+    }
+
+    .preview-metrics {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .preview-tile {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 13px 14px;
+    }
+
+    .preview-tile span {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .preview-tile strong {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .preview-tile strong.blue { color: var(--accent-blue); }
+    .preview-tile strong.emerald { color: var(--accent-emerald); }
+    .preview-tile strong.indigo { color: var(--accent-indigo); }
+    .preview-tile strong.amber { color: var(--accent-amber); }
+
+    .preview-detail-box {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .preview-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.84rem;
+      padding: 7px 0;
+      border-bottom: 1px solid rgba(30, 41, 59, 0.75);
+    }
+
+    .preview-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .preview-row span {
+      color: var(--text-secondary);
+    }
+
+    .preview-row strong {
+      color: var(--text-primary);
+    }
+
+    /* Sections */
+    .section-block {
+      padding: 44px 0;
+    }
+
+    .section-head {
+      margin-bottom: 24px;
+    }
+
+    .section-head .eyebrow {
+      color: var(--accent-blue);
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+    }
+
+    .section-head h2 {
+      margin: 6px 0 6px;
+      font-size: 1.65rem;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .section-head p {
+      margin: 0;
+      color: var(--text-secondary);
+      font-size: 0.94rem;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 18px;
+    }
+
+    .feature-card {
+      background: linear-gradient(180deg, var(--bg-surface) 0%, #0d1320 100%);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.3);
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+
+    .feature-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-strong);
+    }
+
+    .feature-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 14px;
+      font-size: 1rem;
+    }
+
+    .feature-icon.blue { background: rgba(56, 189, 248, 0.15); color: var(--accent-blue); }
+    .feature-icon.emerald { background: rgba(52, 211, 153, 0.15); color: var(--accent-emerald); }
+    .feature-icon.indigo { background: rgba(129, 140, 248, 0.16); color: var(--accent-indigo); }
+    .feature-icon.amber { background: rgba(251, 191, 36, 0.15); color: var(--accent-amber); }
+
+    .feature-card h3 {
+      margin: 0 0 8px;
+      font-size: 1.06rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .feature-card p {
+      margin: 0 0 12px;
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+    }
+
+    .feature-tag {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      background: var(--bg-elevated);
+      color: var(--accent-blue);
+      border: 1px solid var(--border-subtle);
+    }
+
+    /* Workflow Steps */
+    .workflow-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 16px;
+    }
+
+    .workflow-step {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 20px;
+    }
+
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--accent-blue);
+      font-size: 0.82rem;
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+
+    .workflow-step h3 {
+      margin: 0 0 6px;
+      font-size: 0.98rem;
+      color: var(--text-primary);
+    }
+
+    .workflow-step p {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    /* CTA Panel */
+    .cta-panel {
+      background: linear-gradient(135deg, rgba(2, 132, 199, 0.16), rgba(99, 102, 241, 0.14));
+      border: 1px solid var(--border-strong);
+      border-radius: 18px;
+      padding: 32px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .cta-panel h2 {
+      margin: 0 0 6px;
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .cta-panel p {
+      margin: 0;
+      color: var(--text-secondary);
+      font-size: 0.93rem;
+    }
+
+    /* Footer */
+    .landing-footer {
+      margin-top: 44px;
+      border-top: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      padding: 24px 0;
+      color: var(--text-muted);
+      font-size: 0.84rem;
+    }
+
+    .footer-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    @media (max-width: 960px) {
+      .hero-grid {
+        grid-template-columns: 1fr;
+      }
+      .landing-links {
+        display: none;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .hero-highlights {
+        grid-template-columns: 1fr;
+      }
+      .preview-tabs {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
+</head>
+<body class="landing-body theme-dark">
+  <header class="landing-nav">
+    <div class="landing-nav-inner">
+      <a class="landing-brand" href="/">
+        <span class="landing-brand-mark"><i class="fa-solid fa-route"></i></span>
+        <span class="landing-brand-text">
+          <strong>RouteOptiX</strong>
+          <small>LOGISTICS COMMAND SUITE</small>
+        </span>
+      </a>
+
+      <nav class="landing-links">
+        <a href="#modules">Modules</a>
+        <a href="#simulation">Simulation Lab</a>
+        <a href="#workflow">How It Works</a>
+      </nav>
+
+      <div class="landing-auth-actions">
+        <a class="btn-dark-ghost" href="{{ url_for('login') }}">
+          <i class="fa-solid fa-right-to-bracket"></i> Login
+        </a>
+        <a class="btn-dark-primary" href="{{ url_for('register') }}">
+          <i class="fa-solid fa-user-plus"></i> Register
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero-section">
+      <div class="landing-container">
+        <div class="hero-grid">
+          <div>
+            <span class="hero-eyebrow"><i class="fa-solid fa-satellite-dish"></i> DISPATCH · OPTIMIZATION · SIMULATION</span>
+            <h1 class="hero-title">Intelligent Delivery Routing &amp; <span>Disruption Control</span></h1>
+            <p class="hero-subtitle">
+              Optimize multi-stop delivery sequences, balance fleet weight capacity and operating cost, test monsoon or breakdown scenarios in the Simulation Lab, and monitor carbon, driver fatigue, and bottlenecks in one dark command workspace.
+            </p>
+
+            <div class="hero-cta-row">
+              <a class="btn-dark-primary btn-lg-dark" href="#modules">
+                <i class="fa-solid fa-layer-group"></i> Explore Modules
+              </a>
+              <a class="btn-dark-ghost btn-lg-dark" href="#simulation">
+                <i class="fa-solid fa-flask-vial"></i> Try Preview
+              </a>
+            </div>
+
+            <div class="hero-highlights">
+              <div><i class="fa-solid fa-circle-check"></i> Priority &amp; capacity route solver</div>
+              <div><i class="fa-solid fa-circle-check"></i> What-if breakdown &amp; monsoon lab</div>
+              <div><i class="fa-solid fa-circle-check"></i> Carbon footprint &amp; tree offset</div>
+              <div><i class="fa-solid fa-circle-check"></i> Fatigue watch &amp; CSV report export</div>
+            </div>
+          </div>
+
+          <aside class="command-preview" id="simulation">
+            <div class="preview-top">
+              <strong>Interactive Module Preview</strong>
+              <span class="preview-pill">Command Ready</span>
+            </div>
+
+            <div class="preview-tabs" role="tablist" aria-label="Feature previews">
+              <button class="preview-tab active" type="button" data-tab="routing">Routing</button>
+              <button class="preview-tab" type="button" data-tab="simulator">Sim Lab</button>
+              <button class="preview-tab" type="button" data-tab="carbon">Carbon &amp; EV</button>
+              <button class="preview-tab" type="button" data-tab="fatigue">Fatigue &amp; CSV</button>
+            </div>
+
+            <!-- Routing Pane -->
+            <div class="preview-pane active" id="pane-routing">
+              <div class="preview-metrics">
+                <div class="preview-tile">
+                  <span>Solver Engine</span>
+                  <strong class="blue">2-Opt + Priority</strong>
+                </div>
+                <div class="preview-tile">
+                  <span>Cost &amp; Load</span>
+                  <strong class="emerald">₹ / km + kg cap</strong>
+                </div>
+              </div>
+              <div class="preview-detail-box">
+                <div class="preview-row">
+                  <span>Depot Origin</span>
+                  <strong>Warehouse / Depot</strong>
+                </div>
+                <div class="preview-row">
+                  <span>Assignments</span>
+                  <strong>Driver-wise stop sequences</strong>
+                </div>
+                <div class="preview-row">
+                  <span>Live Map</span>
+                  <strong>Interactive route &amp; stop view</strong>
+                </div>
+              </div>
+            </div>
+
+            <!-- Simulation Lab Pane -->
+            <div class="preview-pane" id="pane-simulator">
+              <div class="preview-metrics">
+                <div class="preview-tile">
+                  <span>Disruption Modes</span>
+                  <strong class="amber">Monsoon &amp; Traffic</strong>
+                </div>
+                <div class="preview-tile">
+                  <span>Fleet Recovery</span>
+                  <strong class="blue">Breakdown Re-Route</strong>
+                </div>
+              </div>
+              <div class="preview-detail-box">
+                <div class="preview-row">
+                  <span>Scenario Testing</span>
+                  <strong>Delay impact &amp; added drive time</strong>
+                </div>
+                <div class="preview-row">
+                  <span>Backup Capacity</span>
+                  <strong>Absorbed stops &amp; load check</strong>
+                </div>
+                <div class="preview-row">
+                  <span>Simulation Endpoint</span>
+                  <strong>Live /api/logistics-lab</strong>
+                </div>
+              </div>
+            </div>
+
+            <!-- Carbon & EV Pane -->
+            <div class="preview-pane" id="pane-carbon">
+              <div class="preview-metrics">
+                <div class="preview-tile">
+                  <span>Emissions Tracked</span>
+                  <strong class="emerald">CO₂ Footprint (kg)</strong>
+                </div>
+                <div class="preview-tile">
+                  <span>Offset Metric</span>
+                  <strong class="blue">Annual Trees Needed</strong>
+                </div>
+              </div>
+              <div class="preview-detail-box">
+                <div class="preview-row">
+                  <span>Eco Corridor Mode</span>
+                  <strong>Lower idle &amp; cleaner routing</strong>
+                </div>
+                <div class="preview-row">
+                  <span>EV Fleet Readiness</span>
+                  <strong>Range &amp; efficiency insights</strong>
+                </div>
+                <div class="preview-row">
+                  <span>Sustainability View</span>
+                  <strong>Integrated in Simulation Lab</strong>
+                </div>
+              </div>
+            </div>
+
+            <!-- Fatigue & CSV Pane -->
+            <div class="preview-pane" id="pane-fatigue">
+              <div class="preview-metrics">
+                <div class="preview-tile">
+                  <span>Safety Score</span>
+                  <strong class="indigo">Shift &amp; Rest Watch</strong>
+                </div>
+                <div class="preview-tile">
+                  <span>Analytics Export</span>
+                  <strong class="emerald">One-Click CSV</strong>
+                </div>
+              </div>
+              <div class="preview-detail-box">
+                <div class="preview-row">
+                  <span>Bottleneck Detection</span>
+                  <strong>Issue, in-transit &amp; idle patterns</strong>
+                </div>
+                <div class="preview-row">
+                  <span>Driver Wellbeing</span>
+                  <strong>Continuous driving alerts</strong>
+                </div>
+                <div class="preview-row">
+                  <span>Report Output</span>
+                  <strong>KPIs, status &amp; delivery rows</strong>
+                </div>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-block" id="modules">
+      <div class="landing-container">
+        <div class="section-head">
+          <span class="eyebrow">IMPLEMENTED PROJECT CAPABILITIES</span>
+          <h2>Built for real-world dispatch &amp; analytics</h2>
+          <p>Every core workflow from your manager and driver workspace—organized clearly in one platform.</p>
+        </div>
+
+        <div class="features-grid">
+          <article class="feature-card">
+            <div class="feature-icon blue"><i class="fa-solid fa-route"></i></div>
+            <h3>Smart Route Optimization</h3>
+            <p>Orders driver stops by capacity and priority with distance, cost, and load metrics.</p>
+            <span class="feature-tag">Optimizer &amp; Live Map</span>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon amber"><i class="fa-solid fa-cloud-rain"></i></div>
+            <h3>What-If Disruption Simulator</h3>
+            <p>Tests monsoon, traffic, and vehicle breakdowns with added time and load checks.</p>
+            <span class="feature-tag">Simulation Lab</span>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon emerald"><i class="fa-solid fa-leaf"></i></div>
+            <h3>Carbon Footprint &amp; EV Tracker</h3>
+            <p>Tracks CO₂ emissions, tree offsets, and cleaner route choices.</p>
+            <span class="feature-tag">Sustainability &amp; EV</span>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon indigo"><i class="fa-solid fa-gauge-high"></i></div>
+            <h3>Driver Fatigue &amp; Bottleneck Analytics</h3>
+            <p>Monitors driver shifts and bottlenecks, and exports reports to CSV.</p>
+            <span class="feature-tag">Safety &amp; CSV Export</span>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-block" id="workflow">
+      <div class="landing-container">
+        <div class="section-head">
+          <span class="eyebrow">OPERATIONAL WORKFLOW</span>
+          <h2>From order intake to completed delivery</h2>
+          <p>A streamlined flow connecting dispatch planning, what-if testing, and driver execution.</p>
+        </div>
+
+        <div class="workflow-grid">
+          <div class="workflow-step">
+            <span class="step-num">01</span>
+            <h3>Create &amp; Assign Orders</h3>
+            <p>Add deliveries with destinations, weights, and priorities, and assign available vehicles and drivers.</p>
+          </div>
+          <div class="workflow-step">
+            <span class="step-num">02</span>
+            <h3>Optimize &amp; Stress-Test</h3>
+            <p>Generate driver-wise stop sequences and run monsoon, traffic, or breakdown simulations.</p>
+          </div>
+          <div class="workflow-step">
+            <span class="step-num">03</span>
+            <h3>Execute &amp; Monitor</h3>
+            <p>Drivers follow numbered stops while managers monitor status updates, fatigue, and carbon metrics.</p>
+          </div>
+          <div class="workflow-step">
+            <span class="step-num">04</span>
+            <h3>Analyze &amp; Export CSV</h3>
+            <p>Review performance breakdowns, spot bottlenecks, and download CSV reports for records.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-block">
+      <div class="landing-container">
+        <div class="cta-panel">
+          <div>
+            <h2>Unified Manager &amp; Driver Command</h2>
+            <p>Use the Login and Register buttons in the top bar anytime to enter your active workspace.</p>
+          </div>
+          <a class="btn-dark-ghost btn-lg-dark" href="#simulation">
+            <i class="fa-solid fa-arrow-up"></i> Back to Preview
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="landing-footer">
+    <div class="footer-inner">
+      <span><strong>RouteOptiX</strong> · Route Optimization, Simulation &amp; Fleet Command</span>
+      <span>Flask · SQLite · Dark Command Workspace</span>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const tabs = document.querySelectorAll(".preview-tab");
+      const panes = document.querySelectorAll(".preview-pane");
+
+      tabs.forEach((tab) => {
+        tab.addEventListener("click", () => {
+          const targetId = "pane-" + tab.dataset.tab;
+          tabs.forEach((t) => t.classList.remove("active"));
+          panes.forEach((p) => p.classList.remove("active"));
+          tab.classList.add("active");
+          const targetPane = document.getElementById(targetId);
+          if (targetPane) {
+            targetPane.classList.add("active");
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

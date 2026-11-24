@@ -1,0 +1,2 @@
+/* Manager-specific refinements */
+#section-optimization .panel:first-child{position:relative}#section-overview .map-panel{overflow:hidden}#recentDeliveries .empty-cell{height:70px}.optimization-map-panel{margin-top:0}.status-breakdown>div:nth-child(1){border-left:3px solid #d97706}.status-breakdown>div:nth-child(2){border-left:3px solid #2563eb}.status-breakdown>div:nth-child(3){border-left:3px solid #0f78bd}.status-breakdown>div:nth-child(4){border-left:3px solid #10b981}.status-breakdown>div:nth-child(5){border-left:3px solid #dc2626}

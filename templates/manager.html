@@ -1,0 +1,744 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Manager Workspace | RouteOptiX</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='manager.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='manager-dark.css') }}">
+  <style>
+    #section-simulation-lab .lab-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    #section-simulation-lab .lab-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+    #section-simulation-lab .lab-card {
+      padding: 22px;
+    }
+    #section-simulation-lab .lab-card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    #section-simulation-lab .lab-form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+    }
+    #section-simulation-lab .lab-field label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    #section-simulation-lab .lab-field select {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 0.88rem;
+    }
+    #section-simulation-lab .lab-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    #section-simulation-lab .lab-btn {
+      padding: 9px 15px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    #section-simulation-lab .lab-result-banner {
+      margin-top: 16px;
+      font-size: 0.84rem;
+      line-height: 1.55;
+    }
+    #section-simulation-lab .lab-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    #section-simulation-lab .lab-item-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.86rem;
+      font-weight: 700;
+    }
+    #section-simulation-lab .lab-table-wrap {
+      overflow-x: auto;
+    }
+    #section-simulation-lab table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+    #section-simulation-lab th,
+    #section-simulation-lab td {
+      padding: 11px 14px;
+      text-align: left;
+    }
+  </style>
+</head>
+<body class="app-body theme-dark" data-role="manager">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="{{ url_for('manager_dashboard') }}">
+      <span class="brand-mark"><i class="fa-solid fa-route"></i></span>
+      <span>RouteOptiX<small>LOGISTICS WORKSPACE</small></span>
+    </a>
+    <div class="sidebar-label">WORKSPACE</div>
+    <button class="side-link active" data-section="overview"><i class="fa-solid fa-grid-2"></i> Overview</button>
+    <button class="side-link" data-section="deliveries"><i class="fa-solid fa-box"></i> Deliveries</button>
+    <button class="side-link" data-section="optimization"><i class="fa-solid fa-route"></i> Route optimization</button>
+    <button class="side-link" data-section="fleet"><i class="fa-solid fa-truck-fast"></i> Fleet &amp; drivers</button>
+    <button class="side-link" data-section="simulation-lab"><i class="fa-solid fa-flask-vial"></i> Simulation lab</button>
+    <button class="side-link" data-section="analytics"><i class="fa-solid fa-chart-column"></i> Analytics</button>
+    <div class="sidebar-bottom">
+      <div class="sidebar-help">
+        <span class="help-icon"><i class="fa-regular fa-circle-question"></i></span>
+        <div>
+          <strong>Need a hand?</strong>
+          <small>Review your delivery workflow</small>
+        </div>
+      </div>
+      <a class="side-link logout-link" href="{{ url_for('logout') }}"><i class="fa-solid fa-arrow-right-from-bracket"></i> Log out</a>
+    </div>
+  </aside>
+
+  <main class="app-main">
+    <header class="app-topbar">
+      <button class="mobile-menu" id="mobileMenu" aria-label="Toggle navigation"><i class="fa-solid fa-bars"></i></button>
+      <div class="breadcrumbs">Workspace <i class="fa-solid fa-chevron-right"></i> <strong id="breadcrumbCurrent">Overview</strong></div>
+      <div class="topbar-right">
+        <span class="topbar-date" id="todayLabel"></span>
+        <span class="avatar">{{ user_name[:1]|upper }}</span>
+        <div class="profile-name">
+          <strong>{{ user_name }}</strong>
+          <small>Logistics manager</small>
+        </div>
+      </div>
+    </header>
+
+    <div class="page-content">
+      <div class="page-heading">
+        <div>
+          <span class="eyebrow">OPERATIONS CENTER</span>
+          <h1 id="pageTitle">Delivery overview</h1>
+          <p id="pageDescription">Monitor orders, fleet activity, and your latest route plan.</p>
+        </div>
+        <button class="btn btn-primary" id="quickAddDelivery"><i class="fa-solid fa-plus"></i> Add delivery</button>
+      </div>
+
+      <div id="appNotice" class="app-notice" hidden></div>
+
+      <section class="app-section active" id="section-overview">
+        <div class="metric-grid">
+          <article class="metric-card">
+            <div class="metric-top"><span>Total deliveries</span><span class="metric-icon blue"><i class="fa-solid fa-boxes-stacked"></i></span></div>
+            <strong id="metricTotal">—</strong>
+            <small>Orders in the system</small>
+          </article>
+          <article class="metric-card">
+            <div class="metric-top"><span>Pending orders</span><span class="metric-icon amber"><i class="fa-regular fa-clock"></i></span></div>
+            <strong id="metricPending">—</strong>
+            <small>Waiting for route assignment</small>
+          </article>
+          <article class="metric-card">
+            <div class="metric-top"><span>Available vehicles</span><span class="metric-icon green"><i class="fa-solid fa-truck"></i></span></div>
+            <strong id="metricVehicles">—</strong>
+            <small id="metricVehicleCaption">Fleet availability</small>
+          </article>
+          <article class="metric-card">
+            <div class="metric-top"><span>Last planned distance</span><span class="metric-icon violet"><i class="fa-solid fa-route"></i></span></div>
+            <strong><span id="metricDistance">—</span><small class="metric-unit"> km</small></strong>
+            <small>Latest optimization run</small>
+          </article>
+        </div>
+
+        <div class="content-grid overview-grid">
+          <article class="panel map-panel">
+            <div class="panel-heading">
+              <div>
+                <h2>Delivery network</h2>
+                <p>Locations from your current delivery records</p>
+              </div>
+              <button class="icon-button" data-go-section="optimization" title="Open route optimization"><i class="fa-solid fa-arrow-up-right-from-square"></i></button>
+            </div>
+            <div id="managerMap" class="map-canvas"></div>
+            <div class="map-footnote">
+              <span><i class="legend-dot blue"></i> Delivery location</span>
+              <span><i class="legend-dot green"></i> Depot / start</span>
+              <span class="muted-small">Route lines use coordinate-distance estimates</span>
+            </div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-heading">
+              <div>
+                <h2>Latest route plan</h2>
+                <p>Most recent optimization result</p>
+              </div>
+              <span class="status-pill status-blue">Summary</span>
+            </div>
+            <div class="route-summary">
+              <div class="summary-row"><span>Total planned distance</span><strong><span id="summaryDistance">—</span> km</strong></div>
+              <div class="summary-row"><span>Estimated operating cost</span><strong>₹<span id="summaryCost">—</span></strong></div>
+              <div class="summary-row"><span>Assigned deliveries</span><strong id="summaryAssigned">—</strong></div>
+              <div class="summary-note"><i class="fa-solid fa-circle-info"></i> Distance is a straight-line estimate in this starter version, not road distance.</div>
+              <button class="btn btn-outline btn-full" data-go-section="optimization">Open route planning <i class="fa-solid fa-arrow-right"></i></button>
+            </div>
+          </article>
+        </div>
+
+        <article class="panel table-panel">
+          <div class="panel-heading">
+            <div>
+              <h2>Recent deliveries</h2>
+              <p>Latest orders added to the system</p>
+            </div>
+            <button class="btn btn-outline btn-sm" data-go-section="deliveries">View all deliveries</button>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr><th>Order</th><th>Customer</th><th>Priority</th><th>Driver / vehicle</th><th>Status</th></tr>
+              </thead>
+              <tbody id="recentDeliveries"><tr><td colspan="5" class="empty-cell">Loading deliveries…</td></tr></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <section class="app-section" id="section-deliveries">
+        <article class="panel">
+          <div class="panel-heading">
+            <div>
+              <h2>Delivery orders</h2>
+              <p>Create orders, then assign each pending delivery to a vehicle or use route optimization.</p>
+            </div>
+            <div class="table-tools">
+              <input id="deliverySearch" class="search-input" placeholder="Search orders or customers">
+              <button class="btn btn-primary btn-sm" id="showDeliveryForm"><i class="fa-solid fa-plus"></i> New delivery</button>
+            </div>
+          </div>
+          <form id="deliveryForm" class="inline-form" hidden>
+            <input type="hidden" name="delivery_id">
+            <input name="customer_name" placeholder="Customer name" required>
+            <input name="address" placeholder="Delivery address" required>
+            <input name="latitude" type="number" step="any" min="-90" max="90" placeholder="Latitude" required>
+            <input name="longitude" type="number" step="any" min="-180" max="180" placeholder="Longitude" required>
+            <input name="weight_kg" type="number" min="0.1" step="0.1" placeholder="Weight (kg)" required>
+            <select name="priority"><option>Normal</option><option>High</option><option>Urgent</option></select>
+            <button class="btn btn-primary btn-sm" id="deliverySubmitLabel" type="submit">Save delivery</button>
+            <button class="btn btn-quiet btn-sm" type="button" id="cancelDeliveryForm">Cancel</button>
+          </form>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr><th>Order</th><th>Customer / address</th><th>Weight</th><th>Priority</th><th>Assigned to</th><th>Status</th><th>Action</th></tr>
+              </thead>
+              <tbody id="deliveriesTable"><tr><td colspan="7" class="empty-cell">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <section class="app-section" id="section-optimization">
+        <div class="content-grid optimization-grid">
+          <article class="panel">
+            <div class="panel-heading">
+              <div>
+                <h2>Build an optimized plan</h2>
+                <p>Optimize pending and manually assigned deliveries using available vehicles with drivers.</p>
+              </div>
+              <span class="metric-icon green"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+            </div>
+            <div class="form-grid">
+              <label>Depot latitude<input id="depotLat" type="number" step="any" value="18.5204"></label>
+              <label>Depot longitude<input id="depotLon" type="number" step="any" value="73.8567"></label>
+            </div>
+            <div class="depot-hint"><i class="fa-solid fa-location-dot"></i> Default depot coordinates are central Pune. Change these to your warehouse coordinates.</div>
+            <div class="algorithm-info">
+              <strong><i class="fa-solid fa-diagram-project"></i> Optimization method</strong>
+              <p>Priority-aware capacity assignment, nearest-neighbour stop sequencing, and 2-opt route improvement.</p>
+            </div>
+            <button class="btn btn-primary btn-full btn-lg" id="optimizeButton"><i class="fa-solid fa-route"></i> Optimize deliveries</button>
+            <p class="form-footnote">Uses coordinate-based distance estimates. A road-routing service can be connected later for road distance and travel time.</p>
+          </article>
+
+          <article class="panel">
+            <div class="panel-heading">
+              <div>
+                <h2>Optimization result</h2>
+                <p>Summary from the latest run</p>
+              </div>
+              <span id="optimizationStatus" class="status-pill status-neutral">Not run yet</span>
+            </div>
+            <div class="result-metrics">
+              <div><span>Total distance</span><strong><span id="resultDistance">—</span> km</strong></div>
+              <div><span>Estimated cost</span><strong>₹<span id="resultCost">—</span></strong></div>
+              <div><span>Assigned stops</span><strong id="resultStops">—</strong></div>
+              <div><span>Unassigned stops</span><strong id="resultUnassigned">—</strong></div>
+            </div>
+            <div id="optimizationResults" class="optimization-results">
+              <div class="empty-state">
+                <i class="fa-solid fa-route"></i>
+                <strong>Your route plan will appear here</strong>
+                <span>Run optimization to assign pending orders and improve routes for manually assigned orders.</span>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <article class="panel map-panel optimization-map-panel">
+          <div class="panel-heading">
+            <div>
+              <h2>Planned routes</h2>
+              <p>View the depot and delivery stops on the map.</p>
+            </div>
+          </div>
+          <div id="optimizationMap" class="map-canvas map-tall"></div>
+        </article>
+      </section>
+
+      <section class="app-section" id="section-fleet">
+        <div class="content-grid fleet-grid">
+          <article class="panel">
+            <div class="panel-heading">
+              <div>
+                <h2>Vehicle fleet</h2>
+                <p>Manage capacity, availability, and operating cost.</p>
+              </div>
+            </div>
+            <form id="vehicleForm" class="stack-form">
+              <label>Vehicle code<input name="vehicle_code" placeholder="e.g. VAN-01" required></label>
+              <label>Vehicle type<input name="vehicle_type" placeholder="Delivery van" value="Delivery Van" required></label>
+              <div class="form-grid">
+                <label>Capacity (kg)<input name="capacity_kg" type="number" min="1" step="0.1" placeholder="100" required></label>
+                <label>Cost per km (₹)<input name="cost_per_km" type="number" min="0" step="0.1" value="12" required></label>
+              </div>
+              <label>Assign driver<select name="driver_id" id="vehicleDriverSelect"><option value="">Unassigned</option></select></label>
+              <button class="btn btn-primary" type="submit"><i class="fa-solid fa-plus"></i> Add vehicle</button>
+            </form>
+          </article>
+
+          <article class="panel">
+            <div class="panel-heading">
+              <div>
+                <h2>Driver accounts</h2>
+                <p>Registered drivers available for assignment.</p>
+              </div>
+            </div>
+            <div id="driversList" class="driver-list"><div class="empty-cell">Loading drivers…</div></div>
+            <div class="small-note">Assign each registered driver to one vehicle. Their deliveries will appear in the driver workspace automatically.</div>
+          </article>
+        </div>
+
+        <article class="panel table-panel">
+          <div class="panel-heading">
+            <div>
+              <h2>Registered vehicles</h2>
+              <p>Current vehicle records</p>
+            </div>
+            <button class="btn btn-outline btn-sm" id="refreshFleet">Refresh fleet</button>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr><th>Vehicle</th><th>Type</th><th>Capacity</th><th>Cost/km</th><th>Assigned driver</th><th>Availability</th><th>Actions</th></tr>
+              </thead>
+              <tbody id="vehiclesTable"><tr><td colspan="7" class="empty-cell">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <section class="app-section" id="section-simulation-lab">
+        <div class="lab-kpi-grid" id="labKpiGrid"></div>
+
+        <div class="lab-grid-2">
+          <article class="panel lab-card">
+            <div class="lab-card-header">
+              <div>
+                <h2>1. AI-Powered "What-If" Route Simulator</h2>
+                <p>Simulate corridor disruptions, vehicle breakdown re-routing, and green route trade-offs</p>
+              </div>
+            </div>
+            <div class="lab-form-grid">
+              <div class="lab-field">
+                <label for="labDisruptionSelect">Traffic &amp; weather disruption</label>
+                <select id="labDisruptionSelect">
+                  <option value="none">Normal Conditions</option>
+                  <option value="mumbai_pune_monsoon">Mumbai–Pune Expressway Monsoon Delay</option>
+                  <option value="surat_heavy_traffic">Surat Heavy Corridor Traffic</option>
+                </select>
+              </div>
+              <div class="lab-field">
+                <label for="labBreakdownSelect">Simulate vehicle breakdown</label>
+                <select id="labBreakdownSelect">
+                  <option value="">No Breakdown</option>
+                </select>
+              </div>
+            </div>
+            <label class="lab-eco-box" for="labEcoModeToggle">
+              <input type="checkbox" id="labEcoModeToggle">
+              <span>2. Green route mode (prioritize eco / low-idling corridor)</span>
+            </label>
+            <div class="lab-actions">
+              <button class="lab-btn lab-btn-primary" type="button" id="labRunBtn"><i class="fa-solid fa-play"></i> Run simulation</button>
+              <button class="lab-btn lab-btn-amber" type="button" id="labBreakdownBtn"><i class="fa-solid fa-triangle-exclamation"></i> Simulate breakdown</button>
+              <button class="lab-btn lab-btn-secondary" type="button" id="labResetBtn"><i class="fa-solid fa-rotate-left"></i> Reset</button>
+            </div>
+            <div id="labSimOutput" class="lab-result-banner"></div>
+          </article>
+
+          <article class="panel lab-card">
+            <div class="lab-card-header">
+              <div>
+                <h2>2. Carbon footprint &amp; EV tracker</h2>
+                <p>Estimated CO₂ emissions, tree offset, and green route trade-off</p>
+              </div>
+            </div>
+            <div id="labCarbonBox" class="lab-stack"></div>
+          </article>
+        </div>
+
+        <div class="lab-grid-2">
+          <article class="panel lab-card">
+            <div class="lab-card-header">
+              <div>
+                <h2>3. Live driver fatigue &amp; shift-time alerts</h2>
+                <p>Continuous driving hours and mandatory rest indicators</p>
+              </div>
+            </div>
+            <div id="labFatigueList" class="lab-stack"></div>
+          </article>
+
+          <article class="panel lab-card">
+            <div class="lab-card-header">
+              <div>
+                <h2>Idle time heatmap</h2>
+                <p>Corridors and loading bays with high dwell/idling</p>
+              </div>
+            </div>
+            <div id="labIdleList" class="lab-stack"></div>
+          </article>
+        </div>
+
+        <article class="panel lab-card">
+          <div class="lab-card-header">
+            <div>
+              <h2>4. Driver issue &amp; bottleneck pattern summary</h2>
+              <p>Stops marked with Issue or In Transit status grouped by vehicle and driver</p>
+            </div>
+          </div>
+          <div class="lab-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Vehicle</th>
+                  <th>Driver</th>
+                  <th>Issue stops</th>
+                  <th>In transit stops</th>
+                  <th>Total flagged</th>
+                  <th>Observed problem zones</th>
+                </tr>
+              </thead>
+              <tbody id="labIssueBody"><tr><td colspan="6" class="empty-cell">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <section class="app-section" id="section-analytics">
+        <div class="metric-grid analytics-metrics">
+          <article class="metric-card">
+            <div class="metric-top"><span>All deliveries</span><span class="metric-icon blue"><i class="fa-solid fa-box"></i></span></div>
+            <strong id="analyticsTotal">—</strong>
+            <small>Total registered orders</small>
+          </article>
+          <article class="metric-card">
+            <div class="metric-top"><span>Delivered</span><span class="metric-icon green"><i class="fa-solid fa-check"></i></span></div>
+            <strong id="analyticsDelivered">—</strong>
+            <small>Marked as delivered</small>
+          </article>
+          <article class="metric-card">
+            <div class="metric-top"><span>Completion rate</span><span class="metric-icon violet"><i class="fa-solid fa-chart-line"></i></span></div>
+            <strong><span id="analyticsRate">—</span>%</strong>
+            <small>Delivered / all orders</small>
+          </article>
+          <article class="metric-card">
+            <div class="metric-top"><span>Last estimated cost</span><span class="metric-icon amber"><i class="fa-solid fa-indian-rupee-sign"></i></span></div>
+            <strong>₹<span id="analyticsCost">—</span></strong>
+            <small>Most recent optimization</small>
+          </article>
+        </div>
+
+        <article class="panel">
+          <div class="panel-heading">
+            <div>
+              <h2>Delivery status breakdown &amp; export</h2>
+              <p>Current order status counts and downloadable operations summary</p>
+            </div>
+            <button class="btn btn-primary btn-sm" type="button" id="downloadAnalyticsReportBtn">
+              <i class="fa-solid fa-file-csv"></i> Download report
+            </button>
+          </div>
+          <div id="statusBreakdown" class="status-breakdown"></div>
+        </article>
+      </section>
+    </div>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+  <script>
+  (function () {
+    let labVehiclesReady = false;
+
+    function csvCell(val) {
+      const s = String(val ?? "").replace(/"/g, '""');
+      return `"${s}"`;
+    }
+
+    function downloadAnalyticsReport() {
+      const total = document.getElementById("analyticsTotal")?.textContent?.trim() || "0";
+      const delivered = document.getElementById("analyticsDelivered")?.textContent?.trim() || "0";
+      const rate = document.getElementById("analyticsRate")?.textContent?.trim() || "0";
+      const cost = document.getElementById("analyticsCost")?.textContent?.trim() || "0";
+      const distance = document.getElementById("summaryDistance")?.textContent?.trim() || "0";
+      const assigned = document.getElementById("summaryAssigned")?.textContent?.trim() || "0";
+
+      const lines = [
+        ["RouteOptiX Analytics Report", new Date().toLocaleString()],
+        [],
+        ["Metric", "Value"],
+        ["All Deliveries", total],
+        ["Delivered Orders", delivered],
+        ["Completion Rate (%)", rate],
+        ["Last Estimated Cost (INR)", cost],
+        ["Last Planned Distance (km)", distance],
+        ["Assigned Deliveries", assigned],
+        [],
+        ["Status Breakdown"],
+        ["Status / Label", "Count"]
+      ];
+
+      const breakdownCards = document.querySelectorAll("#statusBreakdown > div");
+      if (breakdownCards.length) {
+        breakdownCards.forEach((el) => {
+          const text = el.textContent.trim().replace(/\s+/g, " ");
+          const parts = text.split(":");
+          if (parts.length >= 2) {
+            lines.push([parts[0].trim(), parts.slice(1).join(":").trim()]);
+          } else {
+            lines.push([text, ""]);
+          }
+        });
+      }
+
+      const deliveryRows = document.querySelectorAll("#deliveriesTable tr");
+      if (deliveryRows.length) {
+        lines.push([], ["Deliveries Snapshot"], ["Order", "Customer / Address", "Weight", "Priority", "Assigned To", "Status"]);
+        deliveryRows.forEach((tr) => {
+          const cells = Array.from(tr.querySelectorAll("td")).slice(0, 6);
+          if (cells.length >= 2 && !cells[0].classList.contains("empty-cell")) {
+            lines.push(cells.map((td) => td.textContent.trim().replace(/\s+/g, " ")));
+          }
+        });
+      }
+
+      const csvContent = lines.map((row) => row.map(csvCell).join(",")).join("\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const stamp = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `routeoptix-analytics-report-${stamp}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function activateLabSection() {
+      document.querySelectorAll(".sidebar .side-link[data-section]").forEach((btn) => {
+        btn.classList.toggle("active", btn.getAttribute("data-section") === "simulation-lab");
+      });
+      document.querySelectorAll(".app-section").forEach((sec) => {
+        sec.classList.toggle("active", sec.id === "section-simulation-lab");
+      });
+      const bc = document.getElementById("breadcrumbCurrent");
+      const pt = document.getElementById("pageTitle");
+      const pd = document.getElementById("pageDescription");
+      if (bc) bc.textContent = "Simulation lab";
+      if (pt) pt.textContent = "Simulation lab";
+      if (pd) pd.textContent = "Simulate corridor disruptions, carbon footprint, driver fatigue, and issue bottlenecks.";
+      loadLabData();
+    }
+
+    async function loadLabData() {
+      const disruption = document.getElementById("labDisruptionSelect")?.value || "none";
+      const breakdownId = document.getElementById("labBreakdownSelect")?.value || "";
+      const ecoMode = !!document.getElementById("labEcoModeToggle")?.checked;
+
+      const params = new URLSearchParams({ disruption, eco_mode: ecoMode ? "true" : "false" });
+      if (breakdownId) params.set("breakdown_vehicle_id", breakdownId);
+
+      const res = await fetch("/api/logistics-lab?" + params.toString());
+      const data = await res.json();
+      if (!data.success) return;
+
+      const lab = data.lab, base = lab.baseline, sim = lab.simulator, carb = lab.carbon, issueSum = lab.issue_summary;
+
+      if (!labVehiclesReady) {
+        const sel = document.getElementById("labBreakdownSelect");
+        if (sel) {
+          (lab.vehicles_options || []).forEach((v) => {
+            const opt = document.createElement("option");
+            opt.value = v.id;
+            opt.textContent = v.label;
+            sel.appendChild(opt);
+          });
+        }
+        labVehiclesReady = true;
+      }
+
+      document.getElementById("labKpiGrid").innerHTML = `
+        <article class="lab-kpi-card">
+          <div class="lab-kpi-top"><span>Simulated distance</span><span class="metric-icon blue"><i class="fa-solid fa-route"></i></span></div>
+          <div class="lab-kpi-value">${sim.simulated_distance_km.toLocaleString()} km</div>
+          <div class="lab-kpi-sub">Base ${base.distance_km.toLocaleString()} km · +${sim.added_hours} hrs est.</div>
+        </article>
+        <article class="lab-kpi-card">
+          <div class="lab-kpi-top"><span>Simulated cost</span><span class="metric-icon violet"><i class="fa-solid fa-indian-rupee-sign"></i></span></div>
+          <div class="lab-kpi-value">₹${sim.simulated_cost.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+          <div class="lab-kpi-sub">Base ₹${base.estimated_cost.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (+₹${sim.added_cost.toFixed(2)})</div>
+        </article>
+        <article class="lab-kpi-card">
+          <div class="lab-kpi-top"><span>Carbon footprint</span><span class="metric-icon green"><i class="fa-solid fa-leaf"></i></span></div>
+          <div class="lab-kpi-value emerald">${carb.co2_kg} kg CO₂</div>
+          <div class="lab-kpi-sub">~${carb.trees_needed} trees/year to offset</div>
+        </article>
+        <article class="lab-kpi-card">
+          <div class="lab-kpi-top"><span>Flagged stops</span><span class="metric-icon amber"><i class="fa-solid fa-circle-exclamation"></i></span></div>
+          <div class="lab-kpi-value">${issueSum.total_flagged_stops}</div>
+          <div class="lab-kpi-sub">${issueSum.total_issue_stops} Issue · ${issueSum.total_flagged_stops - issueSum.total_issue_stops} In Transit</div>
+        </article>
+      `;
+
+      document.getElementById("labSimOutput").innerHTML = `
+        <div><strong>Scenario:</strong> ${sim.disruption_label} · <strong>Mode:</strong> ${sim.eco_mode ? "Green / Eco Corridor" : "Standard Corridor"}</div>
+        <div><strong>Impact:</strong> +₹${sim.added_cost.toFixed(2)} cost · +${sim.added_hours} hrs drive time</div>
+        ${sim.breakdown_active
+          ? `<div style="margin-top:6px;"><strong>Breakdown Re-Routing:</strong> Absorbed ${sim.breakdown_absorbed_stops} stop(s) across ${sim.remaining_vehicles} vehicle(s) · <span class="lab-badge ${sim.breakdown_overload_warning ? "warn" : "ok"}">${sim.breakdown_overload_warning ? "Capacity Warning" : "Capacity Within Limits"}</span></div>`
+          : `<div style="margin-top:6px;color:#94a3b8;">Select a vehicle and click <strong>Simulate breakdown</strong> to test re-routing.</div>`
+        }
+      `;
+
+      document.getElementById("labCarbonBox").innerHTML = `
+        <div class="lab-item-card">
+          <div class="lab-item-top"><span>Estimated CO₂ Emissions</span><span class="lab-badge ok">${carb.emission_factor_kg_per_km} kg/km</span></div>
+          <div class="lab-item-meta">Total: <strong>${carb.co2_kg} kg CO₂</strong> · Offset requirement: <strong>~${carb.trees_needed} trees/year</strong></div>
+        </div>
+        <div class="lab-item-card">
+          <div class="lab-item-top"><span>Green Route Trade-Off</span></div>
+          <div class="lab-item-meta">${sim.eco_mode
+            ? "Eco corridor enabled: -6% corridor distance and -9% fuel/idling cost vs. standard routing."
+            : "Enable Green route mode to compare lower idling and flatter corridor cost trade-offs."
+          }</div>
+        </div>
+      `;
+
+      const drivers = lab.fatigue.drivers || [];
+      document.getElementById("labFatigueList").innerHTML = drivers.length
+        ? drivers.map((d) => `
+            <div class="lab-item-card">
+              <div class="lab-item-top">
+                <span>${d.vehicle_code} · ${d.driver_name}</span>
+                <span class="lab-badge ${d.rest_required ? "warn" : "ok"}">${d.rest_required ? "Mandatory Rest Needed" : "Safe Window"}</span>
+              </div>
+              <div class="lab-item-meta">Continuous drive: <strong>${d.continuous_hours} hrs</strong> · Assigned stops: ${d.stops_count}</div>
+              <div class="lab-progress ${d.rest_required ? "warn" : ""}"><span style="width:${Math.min(100, d.fatigue_score)}%"></span></div>
+            </div>
+          `).join("")
+        : `<div class="lab-item-card lab-item-meta">No vehicles found.</div>`;
+
+      document.getElementById("labIdleList").innerHTML = (lab.fatigue.idle_hotspots || [])
+        .map((s) => `
+          <div class="lab-item-card">
+            <div class="lab-item-top">
+              <span>${s.corridor}</span>
+              <span class="lab-badge ${s.intensity === "High" ? "warn" : "ok"}">${s.intensity} Idle</span>
+            </div>
+            <div class="lab-item-meta">Avg. dwell / idling: <strong>~${s.avg_idle_mins} mins</strong> (${s.latitude}, ${s.longitude})</div>
+          </div>
+        `).join("");
+
+      const rows = issueSum.rows || [];
+      document.getElementById("labIssueBody").innerHTML = rows.length
+        ? rows.map((r) => `
+            <tr>
+              <td><strong>${r.vehicle_code}</strong></td>
+              <td>${r.driver_name}</td>
+              <td><span class="lab-badge ${r.issue_count > 0 ? "warn" : "ok"}">${r.issue_count}</span></td>
+              <td>${r.in_transit_count}</td>
+              <td><strong>${r.flagged_total}</strong></td>
+              <td>${r.zones.length ? r.zones.join(" · ") : "<span class='muted-small'>No active Issue / In Transit stops</span>"}</td>
+            </tr>
+          `).join("")
+        : `<tr><td colspan="6" class="empty-cell">No driver or vehicle records available.</td></tr>`;
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("downloadAnalyticsReportBtn")?.addEventListener("click", downloadAnalyticsReport);
+
+      const labBtn = document.querySelector('.sidebar .side-link[data-section="simulation-lab"]');
+      if (labBtn) {
+        labBtn.addEventListener("click", () => setTimeout(activateLabSection, 0));
+      }
+
+      document.querySelectorAll('.sidebar .side-link[data-section]:not([data-section="simulation-lab"])').forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.getElementById("section-simulation-lab")?.classList.remove("active");
+          btn.classList.remove("active");
+        });
+      });
+
+      document.getElementById("labRunBtn")?.addEventListener("click", loadLabData);
+      document.getElementById("labBreakdownBtn")?.addEventListener("click", () => {
+        const sel = document.getElementById("labBreakdownSelect");
+        if (sel && !sel.value && sel.options.length > 1) sel.selectedIndex = 1;
+        loadLabData();
+      });
+      document.getElementById("labResetBtn")?.addEventListener("click", () => {
+        if (document.getElementById("labDisruptionSelect")) document.getElementById("labDisruptionSelect").value = "none";
+        if (document.getElementById("labBreakdownSelect")) document.getElementById("labBreakdownSelect").value = "";
+        if (document.getElementById("labEcoModeToggle")) document.getElementById("labEcoModeToggle").checked = false;
+        loadLabData();
+      });
+      document.getElementById("labDisruptionSelect")?.addEventListener("change", loadLabData);
+      document.getElementById("labEcoModeToggle")?.addEventListener("change", loadLabData);
+    });
+  })();
+  </script>
+</body>
+</html>
