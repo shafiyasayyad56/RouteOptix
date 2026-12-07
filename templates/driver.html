@@ -349,6 +349,12 @@
       border-radius: 8px;
       padding: 5px 10px;
     }
+
+    .driver-chart-wrap {
+      position: relative;
+      height: 260px;
+      width: 100%;
+    }
   </style>
 </head>
 <body class="app-body driver-body theme-dark" data-role="driver">
@@ -470,6 +476,34 @@
           <div class="route-progress-track">
             <div class="route-progress-fill" id="driverCompletionBar"></div>
           </div>
+        </div>
+
+        <div class="driver-split-grid">
+          <article class="panel">
+            <div class="panel-heading">
+              <div>
+                <h2>Delivery status graph</h2>
+                <p>Assigned vs. in transit vs. delivered stops.</p>
+              </div>
+              <span class="status-pill status-green">Live</span>
+            </div>
+            <div class="driver-chart-wrap">
+              <canvas id="driverStatusChart"></canvas>
+            </div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-heading">
+              <div>
+                <h2>Route &amp; cargo line graph</h2>
+                <p>Cumulative distance (km) and remaining load (kg) by stop.</p>
+              </div>
+              <span class="status-pill status-green">Sequence</span>
+            </div>
+            <div class="driver-chart-wrap">
+              <canvas id="driverRouteLineChart"></canvas>
+            </div>
+          </article>
         </div>
 
         <article class="panel map-panel">
@@ -629,12 +663,15 @@
   </main>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <script src="{{ url_for('static', filename='script.js') }}"></script>
   <script>
     (function () {
       let latestDeliveries = [];
       let nextActiveCoords = '';
       let unloadScope = 'all';
+      let statusChart = null;
+      let routeLineChart = null;
 
       function haversineKm(lat1, lon1, lat2, lon2) {
         const toRad = (v) => (v * Math.PI) / 180;
@@ -661,6 +698,111 @@
         return totalKm;
       }
 
+      function updateDriverGraphs(items) {
+        const assigned = parseInt(document.getElementById('driverAssigned')?.textContent, 10) || 0;
+        const inTransit = parseInt(document.getElementById('driverInTransit')?.textContent, 10) || 0;
+        const delivered = parseInt(document.getElementById('driverDelivered')?.textContent, 10) || 0;
+
+        const statusCtx = document.getElementById('driverStatusChart')?.getContext('2d');
+        if (statusCtx && typeof Chart !== 'undefined') {
+          if (!statusChart) {
+            statusChart = new Chart(statusCtx, {
+              type: 'bar',
+              data: {
+                labels: ['Assigned', 'In Transit', 'Delivered'],
+                datasets: [{
+                  label: 'Stops',
+                  data: [assigned, inTransit, delivered],
+                  backgroundColor: ['#38bdf8', '#fbbf24', '#34d399'],
+                  borderRadius: 8
+                }]
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                  x: { ticks: { color: '#ffffff' }, grid: { color: '#1e293b' } },
+                  y: { beginAtZero: true, ticks: { color: '#ffffff', precision: 0 }, grid: { color: '#1e293b' } }
+                }
+              }
+            });
+          } else {
+            statusChart.data.datasets[0].data = [assigned, inTransit, delivered];
+            statusChart.update();
+          }
+        }
+
+        const lineCtx = document.getElementById('driverRouteLineChart')?.getContext('2d');
+        if (lineCtx && typeof Chart !== 'undefined') {
+          const labels = [];
+          const cumDist = [];
+          const remCargo = [];
+
+          const totalWeight = items.reduce((sum, d) => sum + (parseFloat(d.weight_kg) || 0), 0);
+          let runningDist = 0;
+          let runningRem = totalWeight;
+
+          items.forEach((d, idx) => {
+            const lat = parseFloat(d.latitude);
+            const lon = parseFloat(d.longitude);
+            if (idx > 0) {
+              const pLat = parseFloat(items[idx - 1].latitude);
+              const pLon = parseFloat(items[idx - 1].longitude);
+              if ([lat, lon, pLat, pLon].every(Number.isFinite)) {
+                runningDist += haversineKm(pLat, pLon, lat, lon);
+              }
+            }
+            const w = parseFloat(d.weight_kg) || 0;
+            runningRem = Math.max(0, runningRem - w);
+            labels.push(`Stop #${d.stop_order ?? (idx + 1)}`);
+            cumDist.push(Number(runningDist.toFixed(1)));
+            remCargo.push(Number(runningRem.toFixed(1)));
+          });
+
+          if (!routeLineChart) {
+            routeLineChart = new Chart(lineCtx, {
+              type: 'line',
+              data: {
+                labels: labels.length ? labels : ['No stops'],
+                datasets: [
+                  {
+                    label: 'Cumulative km',
+                    data: cumDist.length ? cumDist : [0],
+                    borderColor: '#38bdf8',
+                    backgroundColor: 'rgba(56, 189, 248, 0.2)',
+                    tension: 0.3,
+                    fill: false
+                  },
+                  {
+                    label: 'Remaining kg',
+                    data: remCargo.length ? remCargo : [0],
+                    borderColor: '#34d399',
+                    backgroundColor: 'rgba(52, 211, 153, 0.2)',
+                    tension: 0.3,
+                    fill: false
+                  }
+                ]
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { labels: { color: '#ffffff' } } },
+                scales: {
+                  x: { ticks: { color: '#ffffff' }, grid: { color: '#1e293b' } },
+                  y: { beginAtZero: true, ticks: { color: '#ffffff' }, grid: { color: '#1e293b' } }
+                }
+              }
+            });
+          } else {
+            routeLineChart.data.labels = labels.length ? labels : ['No stops'];
+            routeLineChart.data.datasets[0].data = cumDist.length ? cumDist : [0];
+            routeLineChart.data.datasets[1].data = remCargo.length ? remCargo : [0];
+            routeLineChart.update();
+          }
+        }
+      }
+
       function updateCompletionBar() {
         const assigned = parseInt(document.getElementById('driverAssigned')?.textContent, 10) || 0;
         const inTransit = parseInt(document.getElementById('driverInTransit')?.textContent, 10) || 0;
@@ -674,6 +816,7 @@
         if (bar) bar.style.width = pct + '%';
         if (pctEl) pctEl.textContent = pct + '%';
         if (textEl) textEl.textContent = `${delivered} of ${total} stops delivered`;
+        updateDriverGraphs(latestDeliveries);
       }
 
       let activeFilter = 'all';
@@ -820,16 +963,7 @@
           const isDelivered = (d.status || '').toLowerCase() === 'delivered';
           const loadBeforeDrop = remainingAfterStop;
           remainingAfterStop = Math.max(0, remainingAfterStop - w);
-          const stopNum = d.stop_order ?? (idx + 1);
-
-          return {
-            d,
-            stopNum,
-            w,
-            isDelivered,
-            loadBeforeDrop,
-            remainingAfterStop
-          };
+          return { d, idx, w, isDelivered, loadBeforeDrop, remainingAfterStop };
         });
 
         const visibleRows = unloadScope === 'remaining'
@@ -840,130 +974,36 @@
           listEl.innerHTML = `
             <div class="empty-state">
               <i class="fa-solid fa-circle-check"></i>
-              <strong>All assigned cargo unloaded</strong>
-              <span>Every stop on your assigned route has been delivered.</span>
+              <strong>All cargo unloaded</strong>
+              <span>Every stop on your current assignment has been delivered.</span>
             </div>
           `;
           return;
         }
 
-        listEl.innerHTML = visibleRows.map(r => `
-          <div>
-            <div class="stop-row-header">
-              <div style="display:flex; align-items:center;">
-                <span class="stop-num-badge">#${r.stopNum}</span>
-                <div>
-                  <strong>${r.d.order_code} — ${r.d.customer_name}</strong>
-                  <div style="font-size:0.84rem; opacity:0.9;">${r.d.address}</div>
+        listEl.innerHTML = visibleRows.map(({ d, idx, w, isDelivered, loadBeforeDrop, remainingAfterStop: rem }) => {
+          const stopNum = d.stop_order ?? (idx + 1);
+          return `
+            <div>
+              <div class="stop-row-header">
+                <div style="display:flex; align-items:center;">
+                  <span class="stop-num-badge">#${stopNum}</span>
+                  <div>
+                    <strong>${d.order_code} — ${d.customer_name}</strong>
+                    <div style="font-size:0.84rem; opacity:0.9;">${d.address}</div>
+                  </div>
                 </div>
+                <span class="status-pill status-green">${d.status}</span>
               </div>
-              <span class="status-pill status-green">${r.isDelivered ? 'Unloaded (Delivered)' : `Drop ${r.w.toFixed(1)} kg`}</span>
-            </div>
-            <div class="stop-info-pills">
-              <span class="stop-info-pill"><strong>Drop weight:</strong> ${r.w.toFixed(1)} kg</span>
-              <span class="stop-info-pill"><strong>Load at stop:</strong> ${r.loadBeforeDrop.toFixed(1)} kg</span>
-              <span class="stop-info-pill"><strong>Remaining after drop:</strong> ${r.remainingAfterStop.toFixed(1)} kg</span>
-              <span class="stop-info-pill"><strong>Status:</strong> ${r.d.status}</span>
-            </div>
-          </div>
-        `).join('');
-      }
-
-      function updateDriverSummaryAndPriority(items) {
-        const totalWeight = items.reduce((sum, d) => sum + (parseFloat(d.weight_kg) || 0), 0);
-        const routeKm = computeTotalRouteKm(items);
-        const co2Kg = routeKm * 0.21;
-        const treesNeeded = Math.max(0, Math.ceil(co2Kg / 22));
-
-        const elStops = document.getElementById('myTotalStopsCount');
-        const elWeight = document.getElementById('myTotalWeightKg');
-        const elDist = document.getElementById('myEstDistanceKm');
-        const elCo2 = document.getElementById('myEstCo2Kg');
-        const elTrees = document.getElementById('myEstTrees');
-
-        if (elStops) elStops.textContent = String(items.length);
-        if (elWeight) elWeight.textContent = `${totalWeight.toFixed(1)} kg`;
-        if (elDist) elDist.textContent = `${routeKm.toFixed(1)} km`;
-        if (elCo2) elCo2.textContent = `${co2Kg.toFixed(2)} kg CO₂`;
-        if (elTrees) elTrees.textContent = `${treesNeeded} trees/yr`;
-
-        const priorityList = document.getElementById('driverPriorityList');
-        if (!priorityList) return;
-
-        const flagged = items.filter(d => {
-          const prio = (d.priority || '').toLowerCase();
-          const st = (d.status || '').toLowerCase();
-          return prio === 'urgent' || prio === 'high' || st === 'in transit';
-        });
-
-        if (flagged.length === 0) {
-          priorityList.innerHTML = `
-            <div class="empty-state">
-              <i class="fa-solid fa-box-open"></i>
-              <strong>No active priority stops</strong>
-              <span>Your urgent or in-transit assigned stops will appear here.</span>
+              <div class="stop-info-pills">
+                <span class="stop-info-pill"><strong>Drop at stop:</strong> ${w.toFixed(1)} kg</span>
+                <span class="stop-info-pill"><strong>Load before drop:</strong> ${loadBeforeDrop.toFixed(1)} kg</span>
+                <span class="stop-info-pill"><strong>Remaining after drop:</strong> ${rem.toFixed(1)} kg</span>
+                <span class="stop-info-pill"><strong>Priority:</strong> ${d.priority}</span>
+              </div>
             </div>
           `;
-          return;
-        }
-
-        priorityList.innerHTML = flagged.map((d, idx) => `
-          <div>
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
-              <strong>${d.order_code} — ${d.customer_name}</strong>
-              <span class="status-pill status-green">${d.status}</span>
-            </div>
-            <div style="font-size:0.84rem; margin-top:6px;">${d.address}</div>
-            <div style="font-size:0.8rem; opacity:0.9; margin-top:6px;">
-              Stop #${d.stop_order ?? (idx + 1)} · Priority: <strong>${d.priority}</strong> · Weight: <strong>${d.weight_kg} kg</strong>
-            </div>
-          </div>
-        `).join('');
-      }
-
-      function exportMyCsv() {
-        if (!latestDeliveries.length) {
-          alert('No assigned deliveries to export.');
-          return;
-        }
-        const csvCell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-        const headers = ['Order Code', 'Customer', 'Address', 'Weight (kg)', 'Priority', 'Status', 'Stop Order', 'Vehicle'];
-        const rows = latestDeliveries.map((d, idx) => [
-          d.order_code,
-          d.customer_name,
-          d.address,
-          d.weight_kg,
-          d.priority,
-          d.status,
-          d.stop_order ?? (idx + 1),
-          d.vehicle_code || ''
-        ]);
-        const csv = [headers, ...rows].map(r => r.map(csvCell).join(',')).join('\n');
-        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `my-driver-deliveries-${new Date().toISOString().slice(0, 10)}.csv`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-      }
-
-      async function syncDriverViews() {
-        updateCompletionBar();
-        applyDeliveryFilter();
-        try {
-          const res = await fetch('/api/driver/deliveries');
-          if (!res.ok) return;
-          const items = await res.json();
-          if (Array.isArray(items)) {
-            latestDeliveries = items;
-            renderStopNavigation(items);
-            renderUnloadPlan(items);
-            updateDriverSummaryAndPriority(items);
-          }
-        } catch (e) {}
+        }).join('');
       }
 
       document.querySelectorAll('#unloadScopeFilters .filter-chip').forEach(btn => {
@@ -975,38 +1015,123 @@
         });
       });
 
+      document.getElementById('nextNavCopyCoords')?.addEventListener('click', () => {
+        if (!nextActiveCoords) return;
+        navigator.clipboard?.writeText(nextActiveCoords).then(() => {
+          const btn = document.getElementById('nextNavCopyCoords');
+          if (btn) {
+            const prev = btn.innerHTML;
+            btn.innerHTML = '<i class="fa-solid fa-check"></i> Copied';
+            setTimeout(() => { btn.innerHTML = prev; }, 1500);
+          }
+        });
+      });
+
+      function updateDriverSummary(items) {
+        const totalStops = items.length;
+        const totalWeight = items.reduce((sum, d) => sum + (parseFloat(d.weight_kg) || 0), 0);
+        const estKm = computeTotalRouteKm(items);
+        const estCo2Kg = estKm * 0.192;
+        const treesPerYr = Math.max(0, Math.round(estCo2Kg / 21));
+
+        const elStops = document.getElementById('myTotalStopsCount');
+        const elWeight = document.getElementById('myTotalWeightKg');
+        const elDist = document.getElementById('myEstDistanceKm');
+        const elCo2 = document.getElementById('myEstCo2Kg');
+        const elTrees = document.getElementById('myEstTrees');
+
+        if (elStops) elStops.textContent = String(totalStops);
+        if (elWeight) elWeight.textContent = `${totalWeight.toFixed(1)} kg`;
+        if (elDist) elDist.textContent = `${estKm.toFixed(1)} km`;
+        if (elCo2) elCo2.textContent = `${estCo2Kg.toFixed(2)} kg CO₂`;
+        if (elTrees) elTrees.textContent = `${treesPerYr} trees/yr`;
+
+        const priorityList = document.getElementById('driverPriorityList');
+        if (priorityList) {
+          const urgentOrActive = items.filter(d => {
+            const p = (d.priority || '').toLowerCase();
+            const s = (d.status || '').toLowerCase();
+            return (p === 'urgent' || p === 'high' || s === 'in transit') && s !== 'delivered';
+          });
+
+          if (!urgentOrActive.length) {
+            priorityList.innerHTML = `
+              <div class="empty-state">
+                <i class="fa-solid fa-box-open"></i>
+                <strong>No active priority stops</strong>
+                <span>Your urgent or in-transit assigned stops will appear here.</span>
+              </div>
+            `;
+          } else {
+            priorityList.innerHTML = urgentOrActive.map(d => `
+              <div>
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                  <strong>${d.order_code} — ${d.customer_name}</strong>
+                  <span class="status-pill status-green">${d.priority} • ${d.status}</span>
+                </div>
+                <div style="font-size:0.84rem; margin-top:6px;">${d.address}</div>
+                <div style="font-size:0.8rem; margin-top:6px; opacity:0.85;">Weight: ${d.weight_kg} kg</div>
+              </div>
+            `).join('');
+          }
+        }
+      }
+
+      document.getElementById('exportMyDeliveriesCsv')?.addEventListener('click', () => {
+        if (!latestDeliveries.length) return;
+        const headers = ['order_code', 'customer_name', 'address', 'weight_kg', 'priority', 'status'];
+        const rows = latestDeliveries.map(d =>
+          headers.map(h => `"${String(d[h] ?? '').replace(/"/g, '""')}"`).join(',')
+        );
+        const csv = [headers.join(','), ...rows].join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'my_routeoptix_deliveries.csv';
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      const origFetch = window.fetch.bind(window);
+      window.fetch = async (...args) => {
+        const res = await origFetch(...args);
+        try {
+          const url = typeof args[0] === 'string' ? args[0] : (args[0]?.url || '');
+          if (url.includes('/api/driver') || url.includes('/api/deliveries')) {
+            const clone = res.clone();
+            const data = await clone.json();
+            const list = Array.isArray(data)
+              ? data
+              : (Array.isArray(data?.deliveries) ? data.deliveries : null);
+            if (list) {
+              latestDeliveries = list;
+              updateDriverSummary(list);
+              renderStopNavigation(list);
+              renderUnloadPlan(list);
+              applyDeliveryFilter();
+              updateDriverGraphs(list);
+            }
+          }
+        } catch (_) {}
+        return res;
+      };
+
       const observer = new MutationObserver(() => {
         updateCompletionBar();
         applyDeliveryFilter();
       });
       ['driverAssigned', 'driverInTransit', 'driverDelivered', 'driverAllDeliveries'].forEach(id => {
         const el = document.getElementById(id);
-        if (el) observer.observe(el, { childList: true, subtree: true, characterData: true });
+        if (el) observer.observe(el, { childList: true, characterData: true, subtree: true });
       });
 
-      document.getElementById('refreshDriver')?.addEventListener('click', () => {
-        setTimeout(syncDriverViews, 250);
+      document.addEventListener('DOMContentLoaded', () => {
+        updateCompletionBar();
+        renderStopNavigation([]);
+        renderUnloadPlan([]);
+        updateDriverGraphs([]);
       });
-      document.getElementById('exportMyDeliveriesCsv')?.addEventListener('click', exportMyCsv);
-      document.getElementById('nextNavCopyCoords')?.addEventListener('click', async () => {
-        if (!nextActiveCoords) return;
-        try {
-          await navigator.clipboard.writeText(nextActiveCoords);
-          const notice = document.getElementById('driverNotice');
-          if (notice) {
-            notice.hidden = false;
-            notice.textContent = `Copied next stop coordinates: ${nextActiveCoords}`;
-          }
-        } catch (e) {}
-      });
-
-      document.querySelectorAll('.side-link[data-section]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          setTimeout(() => window.dispatchEvent(new Event('resize')), 120);
-        });
-      });
-
-      setTimeout(syncDriverViews, 350);
     })();
   </script>
 </body>
